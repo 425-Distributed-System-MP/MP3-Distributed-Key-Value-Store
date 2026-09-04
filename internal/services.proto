@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package services;
+
+option go_package = "/pb";
+
+import "types.proto";
+
+service LogQueryService {
+    // Poll a single peer machine to check if they're alive and wait for a response
+    rpc GetHeartbeat(types.HeartbeatRequest) returns (types.HeartbeatResponse);
+
+    // Send a single search request to a peer machine and wait for a response
+    rpc GetSearch(types.SearchRequest) returns (types.SearchResponse);
+}
