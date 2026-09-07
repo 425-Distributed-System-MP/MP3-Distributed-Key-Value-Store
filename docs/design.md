@@ -69,3 +69,30 @@ Manual record
 
 **Rationale:**
 Easy to implement for this project.
+
+
+## grep Command Validation
+
+How do we validate a grep command construct? Including what options are available.
+
+Options:
+1. No validation. Rely on native grep execution to validate the command at each machine
+2. Keep a list/mapping of all valid grep flags and argument constructs, perform full validation locally at the querying machine
+3. Some combination
+
+**Decision:**
+Combination: Local semantic command validation using regex, native grep validation as fallback. If the local search (or any 1 VM) fails on an invalid command construct, return early. 
+
+What the regex covers? Syntax
+- Flags preceded by dashes (single or double dash)
+- Only alphanumeric characters within flag names
+- Syntactically appropriate regex expressions (must compile)
+- Assumes `grep` and filename presence are covered at the query level
+
+What the regex doesnt cover?
+- Invalid flags
+- Missing/invalid flag arguments
+
+
+**Rationale**
+Relying on native grep exection at each machine causes latency overhead in the worst case scenario (invalid grep commands). However, maintaining and validating every possible grep construct locally is also non-trivial and adds latency for the good path. So we perform a lightweight semantic validation to catch the basic invalid constructs before the network requests are made, while relying on native grep parsing as a fallback. Since an invalid command decision is deterministic, we can short-circuit the query if any one machine reports a validation error.
