@@ -1,19 +1,39 @@
 package main
 
 import (
-	"context"
 	"Distributed-Log-Querier/internal/pb"
+	"context"
+	"log"
+	"time"
+
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-	"log"
 )
+
+const (
+	heartbeatInterval = 2 * time.Second
+	heartbeatTimeout  = 3 * time.Second
+)
+
+func dialAll(machines []Machine) map[string]*grpc.ClientConn {
+	conns := make(map[string]*grpc.ClientConn, len(machines))
+	for _, m := range machines {
+		conn, err := grpc.NewClient(m.Address, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			log.Printf("failed to dial %s (%s): %v", m.ID, m.Address, err)
+			continue
+		}
+		conns[m.ID] = conn
+	}
+	return conns
+}
 
 func runGetHeartbeat(ctx context.Context, client pb.LogQueryServiceClient, sourceMachineId string, destMachineId string) (*pb.HeartbeatResponse, error) {
 	// Create a HeartbeatRequest with the provided source and destination machine IDs
 	request := &pb.HeartbeatRequest{
 		HeartbeatRequestMetadata: &pb.RequestMetadata{
-			Id: uuid.New().String(),
+			Id:              uuid.New().String(),
 			SourceMachineId: sourceMachineId,
 			DestMachineId:   destMachineId,
 		},
@@ -25,7 +45,6 @@ func runGetHeartbeat(ctx context.Context, client pb.LogQueryServiceClient, sourc
 	response, err := client.GetHeartbeat(ctx, request)
 	if err != nil {
 		log.Printf("Error occurred while sending heartbeat request: %v", err)
-		// TODO: return LogQueryError with appropriate error code and message
 		return nil, err
 	}
 
@@ -33,24 +52,47 @@ func runGetHeartbeat(ctx context.Context, client pb.LogQueryServiceClient, sourc
 }
 
 func main() {
-	conn, err := grpc.NewClient("localhost:8080", grpc.WithTransportCredentials(insecure.NewCredentials()));
-	if err != nil {
-		log.Fatalf("fail to dial: %v", err);
-	} else {
-		log.Println("Successfully connected to the gRPC server.");
-	}
-	defer conn.Close()
-	client := pb.NewLogQueryServiceClient(conn);
+	configPath := "configs/machines.json"
 
-	// Example usage of runGetHeartbeat
-	// this does not implement any membership or health tracking.
-	ctx := context.Background();
-	sourceMachineId := "machine-1";
-	destMachineId := "machine-2";
-
-	response, err := runGetHeartbeat(ctx, client, sourceMachineId, destMachineId);
-	if err != nil {
-		log.Fatalf("Failed to get heartbeat response: %v", err);
+	if err := loadDotEnv(".env"); err != nil {
+		log.Printf("failed to load .env file: %v", err)
 	}
-	log.Printf("Received heartbeat response: %+v", response);
+
+	machines, err := loadMachines(configPath)
+	if err != nil {
+		log.Printf("failed to load machines config: %v", err)
+	}
+
+	selfID, err := loadMachineIDFromEnv()
+	if err != nil {
+		log.Printf("failed to load self config: %v", err)
+	}
+
+	// sleep 30 seconds to allow all machines to start up
+	log.Printf("Sleeping for 30 seconds to allow all machines to start up...")
+	time.Sleep(30 * time.Second)
+	log.Printf("Starting membership check...")
+
+	// create connections to all machines
+	conns := dialAll(machines)
+	defer func() {
+		for _, c := range conns {
+			err := c.Close()
+			if err != nil {
+				log.Printf("failed to close connection: %v", err)
+			}
+		}
+	}()
+
+	ctx := context.Background()
+
+	ticker := time.NewTicker(heartbeatInterval)
+	defer ticker.Stop()
+
+	for {
+		alive := checkMembership(ctx, conns, machines, selfID)
+		log.Printf("Alive machines: %v\n", alive)
+
+		<-ticker.C
+	}
 }

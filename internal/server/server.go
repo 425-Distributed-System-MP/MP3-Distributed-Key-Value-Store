@@ -1,14 +1,14 @@
 package main
 
 import (
-	"context"
 	"Distributed-Log-Querier/internal/pb"
-	"github.com/google/uuid"
-	"google.golang.org/grpc"
+	"context"
 	"log"
 	"net"
-)
 
+	"github.com/google/uuid"
+	"google.golang.org/grpc"
+)
 
 type logQueryServer struct {
 	pb.UnimplementedLogQueryServiceServer
@@ -24,34 +24,33 @@ func (s *logQueryServer) GetHeartbeat(ctx context.Context, req *pb.HeartbeatRequ
 	destMachineID := metadata.GetDestMachineId()
 
 	return &pb.HeartbeatResponse{HeartbeatResponseMetadata: &pb.RequestMetadata{
-		Id: uuid.New().String(),
-		SourceMachineId:   srcMachineID,
-		DestMachineId:     destMachineID,
+		Id:              uuid.New().String(),
+		SourceMachineId: srcMachineID,
+		DestMachineId:   destMachineID,
 	}}, nil
 }
 
 func (s *logQueryServer) GetSearch(ctx context.Context, req *pb.SearchRequest) (*pb.SearchResponse, error) {
-	panic("GetSearch not implemented yet");
+	panic("GetSearch not implemented yet")
 }
-
 
 func main() {
 	// Create a new gRPC server
-	grpcServer := grpc.NewServer();
+	grpcServer := grpc.NewServer()
 
 	// Listen on a specific port
-	lis, err := net.Listen("tcp", "localhost:8080");
+	lis, err := net.Listen("tcp", ":8080")
 	if err != nil {
-		log.Fatalf("Failed to listen on port 8080: %v", err);
+		log.Fatalf("Failed to listen on port 8080: %v", err)
 	} else {
-		log.Println("Listening on port 8080");
+		log.Println("Listening on port 8080")
 	}
 
 	// Register the log query service with the gRPC server
-	pb.RegisterLogQueryServiceServer(grpcServer, &logQueryServer{});
+	pb.RegisterLogQueryServiceServer(grpcServer, &logQueryServer{})
 
 	// Start the gRPC server
 	if err := grpcServer.Serve(lis); err != nil {
-		log.Fatalf("Failed to serve listener on localhost:8080: %v", err);
-	} 
+		log.Fatalf("Failed to serve listener on localhost:8080: %v", err)
+	}
 }
