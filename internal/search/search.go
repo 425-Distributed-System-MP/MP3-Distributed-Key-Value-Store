@@ -2,8 +2,11 @@ package search
 
 import (
 	"Distributed-Log-Querier/internal/errors"
+	"Distributed-Log-Querier/internal/pb"
 	"fmt"
 	"log"
+	"os"
+	"os/exec"
 	"regexp"
 	"strings"
 )
@@ -22,7 +25,7 @@ func validateSearchParams(query string, flags []string) error {
 		return &errors.LogQueryError{Code: errors.InvalidQuery, Message: fmt.Sprintf("Invalid regex query: %v", err)}
 	}
 	// check that flags are valid:
-	// - begin with a dash (optional double dash for long form flags) 
+	// - begin with a dash (optional double dash for long form flags)
 	// - contain at least one alphanumeric character after the dash
 	// - may contain hyphens in the middle of the flag name, otherwise only alphanumeric characters
 	// - contain optional arguments separated by spaces or equals signs (e.g., -A 3)
@@ -37,4 +40,35 @@ func validateSearchParams(query string, flags []string) error {
 		}
 	}
 	return nil
+}
+
+func LocalSearch(query string, flags []string) (pb.SearchResult, error) {
+	filename := os.Getenv("LOGS_FILE")
+	// for testing purposes, fallback to the test_logs file
+	if filename == "" {
+		filename = "test_logs.txt"
+	}
+
+	// Construct the command to execute
+	cmdArgs := append(flags, query, filename)
+	log.Printf("Executing grep command with arguments: %v", cmdArgs)
+	cmd := exec.Command("grep", cmdArgs...)
+
+	// Execute the command
+	output, err := cmd.Output()
+	if err != nil {
+		// exit status 1: not found is an expected error
+		if strings.Contains(err.Error(), "exit status 1") {
+			return pb.SearchResult{Filename: filename, LineCount: 0}, nil
+		} else {
+			log.Printf("Encountered error while executing grep command: %v", err)
+			return pb.SearchResult{Filename: filename}, &errors.LogQueryError{Code: errors.ExecutionError, Message: fmt.Sprintf("Error executing grep command: %v", err)}
+		}
+	}
+	log.Printf("Successfully ran grep command on query: %v, with args: %v", query, flags)
+	// Process the output and populate the SearchResult
+	// - the last entry in a non-empty output is a newline character
+	logs := strings.Split(string(output), "\n")
+	logs = logs[:len(logs)-1]
+	return pb.SearchResult{Filename: filename, LineCount: int32(len(logs)), Logs: logs}, nil
 }

@@ -189,6 +189,7 @@ type SearchResult struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Filename      string                 `protobuf:"bytes,1,opt,name=filename,proto3" json:"filename,omitempty"`
 	LineCount     int32                  `protobuf:"varint,2,opt,name=line_count,json=lineCount,proto3" json:"line_count,omitempty"`
+	Logs          []string               `protobuf:"bytes,3,rep,name=logs,proto3" json:"logs,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -235,6 +236,13 @@ func (x *SearchResult) GetLineCount() int32 {
 		return x.LineCount
 	}
 	return 0
+}
+
+func (x *SearchResult) GetLogs() []string {
+	if x != nil {
+		return x.Logs
+	}
+	return nil
 }
 
 type SearchResponse struct {
@@ -391,11 +399,12 @@ const file_types_proto_rawDesc = "" +
 	"\x05flags\x18\x02 \x03(\tR\x05flags\"\x8c\x01\n" +
 	"\rSearchRequest\x12+\n" +
 	"\x06params\x18\x01 \x01(\v2\x13.types.SearchParamsR\x06params\x12N\n" +
-	"\x17search_request_metadata\x18\x02 \x01(\v2\x16.types.RequestMetadataR\x15searchRequestMetadata\"I\n" +
+	"\x17search_request_metadata\x18\x02 \x01(\v2\x16.types.RequestMetadataR\x15searchRequestMetadata\"]\n" +
 	"\fSearchResult\x12\x1a\n" +
 	"\bfilename\x18\x01 \x01(\tR\bfilename\x12\x1d\n" +
 	"\n" +
-	"line_count\x18\x02 \x01(\x05R\tlineCount\"\x9c\x01\n" +
+	"line_count\x18\x02 \x01(\x05R\tlineCount\x12\x12\n" +
+	"\x04logs\x18\x03 \x03(\tR\x04logs\"\x9c\x01\n" +
 	"\x0eSearchResponse\x12P\n" +
 	"\x18search_response_metadata\x18\x01 \x01(\v2\x16.types.RequestMetadataR\x16searchResponseMetadata\x128\n" +
 	"\rsearch_result\x18\x02 \x01(\v2\x13.types.SearchResultR\fsearchResult\"h\n" +

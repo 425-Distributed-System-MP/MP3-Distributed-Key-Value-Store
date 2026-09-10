@@ -3,10 +3,10 @@ package errors
 type LogQueryErrorCode int
 
 const (
-	InvalidQuery LogQueryErrorCode = iota
-	InvalidFlags LogQueryErrorCode = iota
+	InvalidQuery   LogQueryErrorCode = iota
+	InvalidFlags   LogQueryErrorCode = iota
+	ExecutionError LogQueryErrorCode = iota
 )
-
 
 type LogQueryError struct {
 	Code    LogQueryErrorCode
