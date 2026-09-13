@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # deploy_testdata_logs.sh
 #
-# Copies each machineXX log folder to its corresponding VM only:
-#   testdata/logs/machine01 -> node 01 (local copy)
-#   testdata/logs/machine02 -> node 02 (fa26-cs425-7602)
+# Copies each machine.XX.log file to its corresponding VM only:
+#   testdata/logs/machine.01.log -> node 01 (local copy)
+#   testdata/logs/machine.02.log -> node 02 (fa26-cs425-7602)
 #   ...
-#   testdata/logs/machine10 -> node 10 (fa26-cs425-7610)
+#   testdata/logs/machine.10.log -> node 10 (fa26-cs425-7610)
 #
-# Each VM only receives its OWN machineXX folder, not all 10.
+# Each VM only receives its OWN machine.XX.log file, not all 10.
 # Run this from fa26-cs425-7601 (or wherever SELF_ID's node is).
 
 set -uo pipefail
@@ -29,33 +29,31 @@ succeeded=()
 failed=()
 
 for i in $(seq -w 1 10); do
-    folder="machine${i}"
-    src="${LOCAL_BASE}/${folder}"
+    file="machine.${i}.log"
+    src="${LOCAL_BASE}/${file}"
 
-    if [ ! -d "$src" ]; then
-        fail "local folder not found, skipping: ${src}"
-        failed+=("node-${i} (missing local folder)")
+    if [ ! -f "$src" ]; then
+        fail "local file not found, skipping: ${src}"
+        failed+=("node-${i} (missing local file)")
         continue
     fi
 
     if [ "$i" == "$SELF_ID" ]; then
-        log "copying ${folder} locally (node ${i})"
-        mkdir -p "${LOCAL_BASE}"
-        # already local -- nothing to copy, just confirm it's in place
-        ok "local (node ${i}) already has ${folder}"
+        log "${file} already local (node ${i})"
+        ok "local (node ${i}) already has ${file}"
         succeeded+=("local")
         continue
     fi
 
     host="fa26-cs425-76${i}.cs.illinois.edu"
-    log "copying ${folder} to ${host} (node ${i})"
+    log "copying ${file} to ${host} (node ${i})"
 
     if ssh "${SSH_OPTS[@]}" "${NETID}@${host}" "mkdir -p ${REMOTE_BASE}" \
-        && scp -r "${SSH_OPTS[@]}" "$src" "${NETID}@${host}:${REMOTE_BASE}/"; then
-        ok "${host}: ${folder} copied"
+        && scp "${SSH_OPTS[@]}" "$src" "${NETID}@${host}:${REMOTE_BASE}/${file}"; then
+        ok "${host}: ${file} copied"
         succeeded+=("$host")
     else
-        fail "${host}: could not copy ${folder}"
+        fail "${host}: could not copy ${file}"
         failed+=("$host")
     fi
 done
@@ -74,4 +72,4 @@ if [ "${#failed[@]}" -gt 0 ]; then
     exit 1
 fi
 
-echo "All machineXX log folders copied to their respective VMs"
+echo "All machine.XX.log files copied to their respective VMs"
