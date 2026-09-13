@@ -1,9 +1,13 @@
 package main
 
 import (
+	"Distributed-Log-Querier/internal/config"
 	"encoding/json"
+
 	"fmt"
+	"log"
 	"os"
+	"sync"
 )
 
 type Machine struct {
@@ -23,4 +27,47 @@ func loadMachines(path string) ([]Machine, error) {
 	}
 
 	return machines, nil
+}
+
+func LoadNewMachine() (*Machine, *MembershipTracker, error) {
+
+	configPath := "configs/machines.json"
+
+	machine := &Machine{}
+	tracker := &MembershipTracker{
+		statusMap: make(map[Machine]bool),
+		mu:        sync.Mutex{},
+	}
+
+	if err := config.LoadDotEnv(".env"); err != nil {
+		log.Printf("failed to load .env file: %v", err)
+		return machine, tracker, err
+	}
+
+	selfID, err := config.LoadMachineIDFromEnv()
+	if err != nil {
+		log.Printf("failed to load self config: %v", err)
+		return machine, tracker, err
+	}
+	machine.ID = selfID
+
+	allMachines, err := loadMachines(configPath)
+	if err != nil {
+		log.Printf("failed to load machines config: %v", err)
+		return machine, tracker, err
+	}
+
+	for _, m := range allMachines {
+		// dont let the machine track itself
+		if m.ID == selfID {
+			machine.Address = m.Address
+		} else {
+			tracker.mu.Lock()
+			tracker.statusMap[m] = false
+			tracker.mu.Unlock()
+		}
+	}
+
+	return machine, tracker, nil
+
 }

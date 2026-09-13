@@ -28,3 +28,4 @@ func LoadMachineIDFromEnv() (string, error) {
 	}
 	return id, nil
 }
+

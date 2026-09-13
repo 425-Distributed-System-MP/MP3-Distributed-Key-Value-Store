@@ -7,11 +7,12 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"path"
 	"regexp"
 	"strings"
 )
 
-func validateSearchParams(query string, flags []string) error {
+func ValidateSearchParams(query string, flags []string) error {
 	log.Println("Validating search parameters:")
 	// check the query is not empty
 	if query == "" {
@@ -43,17 +44,20 @@ func validateSearchParams(query string, flags []string) error {
 }
 
 func LocalSearch(query string, flags []string) (pb.SearchResult, error) {
-	filename := os.Getenv("LOGS_FILE")
+	filepath := os.Getenv("LOGS_FILE")
 	// for testing purposes, fallback to the test_logs file
-	if filename == "" {
-		filename = "test_logs.txt"
+	if filepath == "" {
+		filepath = "test_logs.txt"
 	}
 
 	// Construct the command to execute
-	cmdArgs := append(flags, query, filename)
+	cmdArgs := append(flags, query, filepath)
 	log.Printf("Executing grep command with arguments: %v", cmdArgs)
 	cmd := exec.Command("grep", cmdArgs...)
 
+	// get the actual filename
+	filename := path.Base(strings.ReplaceAll(filepath, `\`, `/`))
+	
 	// Execute the command
 	output, err := cmd.Output()
 	if err != nil {

@@ -17,11 +17,10 @@ func broadcast[T any](
 	conns map[string]*grpc.ClientConn,
 	machines []Machine,
 	selfID string,
+	wg *sync.WaitGroup,
 	operation broadcastOperation[T],
 	result broadcastResult[T],
 ) {
-	var wg sync.WaitGroup
-
 	for _, machine := range machines {
 		if machine.ID == selfID {
 			continue
@@ -46,6 +45,4 @@ func broadcast[T any](
 			result(machine, response, err)
 		}(machine)
 	}
-
-	wg.Wait()
 }

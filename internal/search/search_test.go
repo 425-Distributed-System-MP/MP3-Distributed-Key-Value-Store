@@ -65,7 +65,7 @@ func TestValidateSearchParams(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			err := validateSearchParams(tc.query, tc.flags)
+			err := ValidateSearchParams(tc.query, tc.flags)
 			if tc.valid {
 				if err != nil {
 					t.Errorf("Expected valid params, but got error: %v", err)

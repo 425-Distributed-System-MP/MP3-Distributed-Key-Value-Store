@@ -1,10 +1,16 @@
 package main
 
 import (
-	"Distributed-Log-Querier/internal/config"
 	"Distributed-Log-Querier/internal/pb"
+	"Distributed-Log-Querier/internal/search"
+	"bufio"
 	"context"
+	"fmt"
+	"io"
 	"log"
+	"os"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -52,21 +58,15 @@ func runGetHeartbeat(ctx context.Context, client pb.LogQueryServiceClient, sourc
 	return response, nil
 }
 
+type SearchResultMap struct {
+	results map[string]*pb.SearchResult
+	mu      sync.Mutex
+}
+
 func main() {
-	configPath := "configs/machines.json"
-
-	if err := config.LoadDotEnv(".env"); err != nil {
-		log.Printf("failed to load .env file: %v", err)
-	}
-
-	machines, err := loadMachines(configPath)
+	machine, tracker, err := LoadNewMachine()
 	if err != nil {
-		log.Printf("failed to load machines config: %v", err)
-	}
-
-	selfID, err := config.LoadMachineIDFromEnv()
-	if err != nil {
-		log.Printf("failed to load self config: %v", err)
+		log.Fatalf("Failed to setup client process: %v", err)
 	}
 
 	// sleep 30 seconds to allow all machines to start up
@@ -75,7 +75,7 @@ func main() {
 	log.Printf("Starting membership check...")
 
 	// create connections to all machines
-	conns := dialAll(machines)
+	conns := dialAll(tracker.GetAllMachines())
 	defer func() {
 		for _, c := range conns {
 			err := c.Close()
@@ -90,40 +90,130 @@ func main() {
 	ticker := time.NewTicker(heartbeatInterval)
 	defer ticker.Stop()
 
-	members := make(chan map[string]bool, 1)
+	machine.checkMembership(ctx, conns, tracker)
+	log.Printf("Alive machines: %v\n", tracker.GetMembers())
 
 	go func() {
-		for {
-			alive := checkMembership(ctx, conns, machines, selfID)
-			log.Printf("Alive machines: %v\n", alive)
-
-			// Unblock the search after the first complete membership round.
-			select {
-			case members <- alive:
-			default:
-			}
-
-			<-ticker.C
+		for range ticker.C {
+			machine.checkMembership(ctx, conns, tracker)
+			log.Printf("Alive machines: %v\n", tracker.GetMembers())
 		}
 	}()
 
-	// Wait for one complete heartbeat round then
-	// send a search request to all live machines
-	// Note: this does not implement user input yet
-	var aliveMachines []Machine
-	alive := <-members
-	log.Printf("First membership round completed: %v", alive)
-	for _, m := range machines {
-		if alive[m.ID] {
-			aliveMachines = append(aliveMachines, m)
+	// Accept and sends search requests to all live machines after the first membership round completes.
+	machine.startGrep(tracker, ctx, conns)
+}
+
+func (self *Machine) startGrep(tracker *MembershipTracker, ctx context.Context, conns map[string]*grpc.ClientConn) {
+	// Get search params from user
+	queue := make(chan *pb.SearchParams, 1)
+	defer close(queue)
+	scanner := bufio.NewScanner(os.Stdin)
+	for {
+		err := getUserinput(scanner, queue)
+		if err == io.EOF {
+			log.Println("Closing input stream")
+			break
 		}
+		if err != nil {
+			log.Printf("Received invalid parameters, please try again: %v", err)
+			continue
+		}
+
+		searchParams := <-queue
+		searchWg := sync.WaitGroup{}
+		searchResults := SearchResultMap{
+			mu:      sync.Mutex{},
+			results: make(map[string]*pb.SearchResult),
+		}
+
+		// grep local file
+		searchWg.Add(1)
+		errChan := make(chan error, 1)
+		go func() {
+			defer searchWg.Done()
+			localSearchResult, err := search.LocalSearch(searchParams.Query, searchParams.Flags)
+			if err != nil {
+				log.Printf("Cannot process search query: %v", err)
+				errChan <- err
+				return
+			}
+			searchResults.mu.Lock()
+			searchResults.results[self.ID] = &localSearchResult
+			searchResults.mu.Unlock()
+			errChan <- nil
+		}()
+
+		if <-errChan != nil {
+			fmt.Println("Received invalid request. Please try again.")
+			continue
+		}
+
+		// send distributed grep
+		self.broadcastSearch(ctx, conns, tracker, searchParams, &searchResults, &searchWg)
+
+		searchWg.Wait()
+
+		for machineId, machineResult := range searchResults.results {
+			if machineResult == nil || machineResult.LineCount == 0 {
+				continue
+			}
+			fmt.Printf("Found the following result for %+s:\n", machineId)
+			fmt.Printf("Filename: %s \nLinecount: %d \nMatches:\n", machineResult.Filename, machineResult.LineCount)
+			for _, log := range machineResult.Logs {
+				fmt.Println(log)
+			}
+			fmt.Println()
+		}
+
+		// print summary
+		var matchCount int
+
+		fmt.Println("\n********** SUMMARY BELOW **********")
+		for _, machineResult := range searchResults.results {
+			if machineResult == nil || machineResult.LineCount == 0 {
+				continue
+			}
+			matchCount += int(machineResult.LineCount)
+			fmt.Printf("%s: %d lines\n", machineResult.Filename, machineResult.LineCount)
+
+		}
+		fmt.Printf("Total count: %d", matchCount)
+		fmt.Println("\n********** SUMMARY ABOVE **********")
+		fmt.Println()
 	}
-	log.Printf("Alive machines: %v", alive)
-	log.Printf("Machines selected for search: %v", aliveMachines)
-	searchParams := &pb.SearchParams{
-		Query: "test",
-		Flags: []string{},
+}
+
+func getUserinput(scanner *bufio.Scanner, queue chan<- *pb.SearchParams) error {
+	var (
+		query string
+		flags []string
+	)
+	fmt.Println("Enter the string/query to search (Press Enter to continue, or type :q to cancel):")
+	if scanner.Scan() {
+		query = scanner.Text()
+	} else {
+		return io.EOF
 	}
-	searchResults := broadcastSearch(ctx, conns, aliveMachines, selfID, searchParams)
-	log.Printf("Found the following results: %+v", searchResults.results)
+
+	if query == ":q" {
+		return io.EOF
+	}
+
+	fmt.Println("Enter the flags to include in the search (Press Enter to continue):")
+	if scanner.Scan() {
+		flags = strings.Fields(scanner.Text())
+	} else {
+		return io.EOF
+	}
+
+	if err := search.ValidateSearchParams(query, flags); err != nil {
+		return err
+	}
+
+	queue <- &pb.SearchParams{
+		Query: query,
+		Flags: flags,
+	}
+	return nil
 }
