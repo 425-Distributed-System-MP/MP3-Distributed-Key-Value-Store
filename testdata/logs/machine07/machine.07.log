@@ -1,0 +1,80 @@
+2026-09-10 00:21:10.000 [INFO] [machine07] [gateway] Started processing job job-81b7de
+2026-09-10 00:21:30.000 [INFO] [machine07] [heartbeat] User dave logged in successfully
+2026-09-10 00:21:39.000 [ERROR] [machine07] [worker] Connection timeout to machine09
+2026-09-10 00:21:48.000 [ERROR] [machine07] [auth] Failed to write block blk-7399f9: disk full
+2026-09-10 00:22:29.000 [ERROR] [machine07] [gateway] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:22:55.000 [WARN] [machine07] [worker] Connection to machine01 slow (127ms)
+2026-09-10 00:23:19.000 [WARN] [machine07] [gateway] Disk usage at 52% on /data
+2026-09-10 00:23:45.000 [WARN] [machine07] [auth] Disk usage at 56% on /data
+2026-09-10 00:23:54.000 [INFO] [machine07] [gateway] Started processing job job-071ad0
+2026-09-10 00:24:27.000 [INFO] [machine07] [auth] Completed job job-387d6f in 724ms
+2026-09-10 00:24:45.000 [INFO] [machine07] [scheduler] Replicated block blk-977adf to machine03
+2026-09-10 00:25:27.000 [INFO] [machine07] [scheduler] Received heartbeat ack
+2026-09-10 00:25:45.000 [ERROR] [machine07] [storage] Authentication failed for user dave: invalid token
+2026-09-10 00:26:19.000 [ERROR] [machine07] [storage] Authentication failed for user bob: invalid token
+2026-09-10 00:26:41.000 [DEBUG] [machine07] [scheduler] Cache miss for key session:grace
+2026-09-10 00:27:15.000 [ERROR] [machine07] [scheduler] Failed to write block blk-cf25ec: disk full
+2026-09-10 00:27:41.000 [ERROR] [machine07] [auth] Authentication failed for user bob: invalid token
+2026-09-10 00:28:16.000 [INFO] [machine07] [storage] Leader election completed, new leader: machine05
+2026-09-10 00:28:33.000 [INFO] [machine07] [heartbeat] Started processing job job-9a10b7
+2026-09-10 00:29:14.000 [ERROR] [machine07] [gateway] Authentication failed for user bob: invalid token
+2026-09-10 00:29:44.000 [INFO] [machine07] [heartbeat] Completed job job-f59095 in 182ms
+2026-09-10 00:30:10.000 [INFO] [machine07] [storage] User bob logged out
+2026-09-10 00:30:11.000 [INFO] [machine07] [heartbeat] Heartbeat sent to coordinator
+2026-09-10 00:30:29.000 [ERROR] [machine07] [worker] Job job-1393d4 failed with exception: NullPointerException
+2026-09-10 00:30:44.000 [WARN] [machine07] [storage] Retrying request to machine02, attempt 12
+2026-09-10 00:31:06.000 [ERROR] [machine07] [gateway] Authentication failed for user frank: invalid token
+2026-09-10 00:31:27.000 [INFO] [machine07] [scheduler] Started processing job job-f23d84
+2026-09-10 00:32:12.000 [WARN] [machine07] [auth] Disk usage at 63% on /data
+2026-09-10 00:32:36.000 [ERROR] [machine07] [auth] Job job-31bb49 failed with exception: NullPointerException
+2026-09-10 00:33:21.000 [INFO] [machine07] [auth] Started processing job job-0db132
+2026-09-10 00:33:58.000 [WARN] [machine07] [auth] Disk usage at 91% on /data
+2026-09-10 00:34:37.000 [INFO] [machine07] [gateway] Completed job job-0cde89 in 727ms
+2026-09-10 00:35:03.000 [ERROR] [machine07] [auth] Authentication failed for user bob: invalid token
+2026-09-10 00:35:10.000 [INFO] [machine07] [auth] User erin logged in successfully
+2026-09-10 00:35:47.000 [ERROR] [machine07] [gateway] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:36:32.000 [INFO] [machine07] [heartbeat] User dave logged out
+2026-09-10 00:36:42.000 [INFO] [machine07] [heartbeat] Completed job job-ae4a9b in 639ms
+2026-09-10 00:37:14.000 [INFO] [machine07] [gateway] User bob logged out
+2026-09-10 00:37:44.000 [DEBUG] [machine07] [worker] Cache hit for key session:carol
+2026-09-10 00:38:08.000 [INFO] [machine07] [scheduler] User erin logged in successfully
+2026-09-10 00:38:51.000 [INFO] [machine07] [scheduler] User dave logged in successfully
+2026-09-10 00:39:05.000 [ERROR] [machine07] [gateway] Connection timeout to machine02
+2026-09-10 00:39:07.000 [WARN] [machine07] [scheduler] Disk usage at 55% on /data
+2026-09-10 00:39:29.000 [DEBUG] [machine07] [heartbeat] Cache miss for key session:bob
+2026-09-10 00:39:50.000 [INFO] [machine07] [gateway] Heartbeat sent to coordinator
+2026-09-10 00:40:17.000 [ERROR] [machine07] [scheduler] Job job-c6b660 failed with exception: NullPointerException
+2026-09-10 00:40:44.000 [WARN] [machine07] [heartbeat] Connection to machine06 slow (383ms)
+2026-09-10 00:41:24.000 [INFO] [machine07] [scheduler] User grace logged out
+2026-09-10 00:42:00.000 [WARN] [machine07] [gateway] Retrying request to machine02, attempt 27
+2026-09-10 00:42:01.000 [WARN] [machine07] [gateway] Disk usage at 77% on /data
+2026-09-10 00:42:42.000 [WARN] [machine07] [auth] Retrying request to machine03, attempt 6
+2026-09-10 00:43:10.000 [INFO] [machine07] [heartbeat] Heartbeat sent to coordinator
+2026-09-10 00:43:14.000 [DEBUG] [machine07] [scheduler] Cache hit for key session:bob
+2026-09-10 00:43:21.000 [ERROR] [machine07] [heartbeat] Connection timeout to machine01
+2026-09-10 00:44:00.000 [INFO] [machine07] [worker] Received heartbeat ack
+2026-09-10 00:44:09.000 [INFO] [machine07] [gateway] Leader election completed, new leader: machine02
+2026-09-10 00:44:53.000 [DEBUG] [machine07] [worker] Cache hit for key session:alice
+2026-09-10 00:45:34.000 [INFO] [machine07] [gateway] User bob logged in successfully
+2026-09-10 00:46:17.000 [WARN] [machine07] [storage] Connection to machine06 slow (219ms)
+2026-09-10 00:46:31.000 [INFO] [machine07] [scheduler] User carol logged out
+2026-09-10 00:46:42.000 [ERROR] [machine07] [auth] Authentication failed for user erin: invalid token
+2026-09-10 00:47:13.000 [INFO] [machine07] [auth] User frank logged out
+2026-09-10 00:47:37.000 [ERROR] [machine07] [heartbeat] Authentication failed for user alice: invalid token
+2026-09-10 00:47:41.000 [DEBUG] [machine07] [storage] Cache hit for key session:alice
+2026-09-10 00:48:08.000 [WARN] [machine07] [heartbeat] Queue depth exceeded threshold: 43 pending jobs
+2026-09-10 00:48:22.000 [INFO] [machine07] [heartbeat] User dave logged in successfully
+2026-09-10 00:48:32.000 [ERROR] [machine07] [auth] Failed to write block blk-28d593: disk full
+2026-09-10 00:48:40.000 [INFO] [machine07] [scheduler] Leader election completed, new leader: machine01
+2026-09-10 00:49:13.000 [DEBUG] [machine07] [auth] GC pause took 199ms
+2026-09-10 00:49:57.000 [INFO] [machine07] [heartbeat] Received heartbeat ack
+2026-09-10 00:50:42.000 [DEBUG] [machine07] [gateway] Cache hit for key session:bob
+2026-09-10 00:50:54.000 [DEBUG] [machine07] [scheduler] GC pause took 271ms
+2026-09-10 00:51:02.000 [INFO] [machine07] [scheduler] Received heartbeat ack
+2026-09-10 00:51:03.000 [WARN] [machine07] [heartbeat] Connection to machine05 slow (421ms)
+2026-09-10 00:51:31.000 [WARN] [machine07] [gateway] Connection to machine04 slow (898ms)
+2026-09-10 00:51:34.000 [ERROR] [machine07] [heartbeat] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:51:45.000 [DEBUG] [machine07] [auth] Cache miss for key session:carol
+2026-09-10 00:51:49.000 [DEBUG] [machine07] [heartbeat] Cache hit for key session:carol
+2026-09-10 00:52:14.000 [WARN] [machine07] [auth] Disk usage at 69% on /data
+2026-09-10 00:52:34.000 [ERROR] [machine07] [scheduler] Lost connection to coordinator, entering recovery mode

@@ -1,0 +1,80 @@
+2026-09-10 00:12:24.000 [WARN] [machine04] [scheduler] Retrying request to machine06, attempt 1
+2026-09-10 00:12:56.000 [INFO] [machine04] [worker] Started processing job job-af981c
+2026-09-10 00:13:13.000 [WARN] [machine04] [scheduler] Connection to machine07 slow (889ms)
+2026-09-10 00:13:19.000 [WARN] [machine04] [storage] Retrying request to machine06, attempt 46
+2026-09-10 00:14:01.000 [WARN] [machine04] [auth] Retrying request to machine06, attempt 7
+2026-09-10 00:14:32.000 [ERROR] [machine04] [gateway] Job job-c23842 failed with exception: NullPointerException
+2026-09-10 00:15:06.000 [INFO] [machine04] [auth] Completed job job-bafe8e in 139ms
+2026-09-10 00:15:35.000 [DEBUG] [machine04] [scheduler] Cache miss for key session:dave
+2026-09-10 00:15:54.000 [ERROR] [machine04] [gateway] Authentication failed for user grace: invalid token
+2026-09-10 00:16:28.000 [ERROR] [machine04] [gateway] Authentication failed for user carol: invalid token
+2026-09-10 00:16:32.000 [ERROR] [machine04] [scheduler] Job job-3984e0 failed with exception: NullPointerException
+2026-09-10 00:16:56.000 [WARN] [machine04] [heartbeat] Queue depth exceeded threshold: 8 pending jobs
+2026-09-10 00:17:12.000 [WARN] [machine04] [worker] Retrying request to machine09, attempt 31
+2026-09-10 00:17:25.000 [WARN] [machine04] [scheduler] Connection to machine01 slow (172ms)
+2026-09-10 00:18:10.000 [ERROR] [machine04] [worker] Authentication failed for user carol: invalid token
+2026-09-10 00:18:46.000 [WARN] [machine04] [worker] Connection to machine09 slow (41ms)
+2026-09-10 00:19:16.000 [DEBUG] [machine04] [auth] Cache hit for key session:bob
+2026-09-10 00:19:59.000 [ERROR] [machine04] [scheduler] Job job-f49ada failed with exception: NullPointerException
+2026-09-10 00:20:12.000 [INFO] [machine04] [worker] User erin logged out
+2026-09-10 00:20:48.000 [WARN] [machine04] [gateway] Disk usage at 92% on /data
+2026-09-10 00:21:25.000 [INFO] [machine04] [worker] Completed job job-d3bed3 in 171ms
+2026-09-10 00:21:49.000 [WARN] [machine04] [worker] Disk usage at 58% on /data
+2026-09-10 00:21:50.000 [DEBUG] [machine04] [worker] Cache miss for key session:bob
+2026-09-10 00:21:56.000 [ERROR] [machine04] [worker] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:22:24.000 [WARN] [machine04] [storage] Disk usage at 98% on /data
+2026-09-10 00:23:01.000 [ERROR] [machine04] [heartbeat] Failed to write block blk-f1c82c: disk full
+2026-09-10 00:23:10.000 [INFO] [machine04] [worker] Started processing job job-6fc677
+2026-09-10 00:23:23.000 [DEBUG] [machine04] [auth] GC pause took 452ms
+2026-09-10 00:23:39.000 [ERROR] [machine04] [storage] Authentication failed for user grace: invalid token
+2026-09-10 00:23:49.000 [INFO] [machine04] [heartbeat] Heartbeat sent to coordinator
+2026-09-10 00:24:32.000 [WARN] [machine04] [worker] Connection to machine02 slow (497ms)
+2026-09-10 00:24:54.000 [ERROR] [machine04] [worker] Connection timeout to machine08
+2026-09-10 00:25:20.000 [INFO] [machine04] [heartbeat] Started processing job job-c7d74d
+2026-09-10 00:25:54.000 [INFO] [machine04] [heartbeat] Started processing job job-45a235
+2026-09-10 00:26:12.000 [INFO] [machine04] [worker] Started processing job job-450877
+2026-09-10 00:26:24.000 [WARN] [machine04] [scheduler] Retrying request to machine09, attempt 5
+2026-09-10 00:27:04.000 [ERROR] [machine04] [storage] Connection timeout to machine07
+2026-09-10 00:27:39.000 [WARN] [machine04] [gateway] Retrying request to machine01, attempt 45
+2026-09-10 00:28:09.000 [WARN] [machine04] [heartbeat] Queue depth exceeded threshold: 17 pending jobs
+2026-09-10 00:28:51.000 [INFO] [machine04] [heartbeat] Completed job job-3eb2c5 in 388ms
+2026-09-10 00:28:55.000 [WARN] [machine04] [gateway] Disk usage at 81% on /data
+2026-09-10 00:29:09.000 [ERROR] [machine04] [auth] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:29:52.000 [ERROR] [machine04] [worker] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:30:16.000 [WARN] [machine04] [heartbeat] Retrying request to machine02, attempt 7
+2026-09-10 00:30:57.000 [ERROR] [machine04] [auth] Failed to write block blk-fff579: disk full
+2026-09-10 00:30:59.000 [WARN] [machine04] [storage] Queue depth exceeded threshold: 20 pending jobs
+2026-09-10 00:31:35.000 [DEBUG] [machine04] [scheduler] GC pause took 339ms
+2026-09-10 00:32:10.000 [DEBUG] [machine04] [heartbeat] GC pause took 592ms
+2026-09-10 00:32:45.000 [INFO] [machine04] [gateway] Completed job job-39a18d in 89ms
+2026-09-10 00:32:53.000 [WARN] [machine04] [gateway] Connection to machine01 slow (195ms)
+2026-09-10 00:33:07.000 [INFO] [machine04] [gateway] Received heartbeat ack
+2026-09-10 00:33:26.000 [DEBUG] [machine04] [worker] Cache hit for key session:carol
+2026-09-10 00:34:03.000 [INFO] [machine04] [heartbeat] Leader election completed, new leader: machine03
+2026-09-10 00:34:42.000 [ERROR] [machine04] [heartbeat] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:35:12.000 [ERROR] [machine04] [scheduler] Connection timeout to machine05
+2026-09-10 00:35:42.000 [INFO] [machine04] [storage] Completed job job-b43c3a in 570ms
+2026-09-10 00:35:53.000 [ERROR] [machine04] [worker] Connection timeout to machine08
+2026-09-10 00:36:19.000 [INFO] [machine04] [storage] User frank logged in successfully
+2026-09-10 00:36:48.000 [INFO] [machine04] [auth] Replicated block blk-0c491b to machine05
+2026-09-10 00:37:24.000 [WARN] [machine04] [gateway] Connection to machine02 slow (729ms)
+2026-09-10 00:38:00.000 [WARN] [machine04] [scheduler] Retrying request to machine07, attempt 9
+2026-09-10 00:38:30.000 [ERROR] [machine04] [storage] Authentication failed for user erin: invalid token
+2026-09-10 00:38:54.000 [INFO] [machine04] [heartbeat] Received heartbeat ack
+2026-09-10 00:39:37.000 [INFO] [machine04] [heartbeat] User grace logged in successfully
+2026-09-10 00:40:16.000 [DEBUG] [machine04] [worker] Cache miss for key session:alice
+2026-09-10 00:40:33.000 [INFO] [machine04] [gateway] Heartbeat sent to coordinator
+2026-09-10 00:41:05.000 [WARN] [machine04] [heartbeat] Disk usage at 80% on /data
+2026-09-10 00:41:40.000 [INFO] [machine04] [heartbeat] Leader election completed, new leader: machine08
+2026-09-10 00:41:58.000 [DEBUG] [machine04] [auth] GC pause took 533ms
+2026-09-10 00:42:32.000 [INFO] [machine04] [scheduler] User carol logged out
+2026-09-10 00:43:15.000 [ERROR] [machine04] [scheduler] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:43:40.000 [DEBUG] [machine04] [heartbeat] GC pause took 625ms
+2026-09-10 00:43:47.000 [WARN] [machine04] [scheduler] Queue depth exceeded threshold: 45 pending jobs
+2026-09-10 00:44:24.000 [INFO] [machine04] [heartbeat] Heartbeat sent to coordinator
+2026-09-10 00:45:06.000 [INFO] [machine04] [worker] User erin logged in successfully
+2026-09-10 00:45:38.000 [INFO] [machine04] [auth] User frank logged in successfully
+2026-09-10 00:46:00.000 [INFO] [machine04] [gateway] Received heartbeat ack
+2026-09-10 00:46:01.000 [INFO] [machine04] [heartbeat] Completed job job-3e5233 in 510ms
+2026-09-10 00:46:38.000 [ERROR] [machine04] [auth] Job job-615a23 failed with exception: NullPointerException
+2026-09-10 00:46:47.000 [INFO] [machine04] [worker] User grace logged out
