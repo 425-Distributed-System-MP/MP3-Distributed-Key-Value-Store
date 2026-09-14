@@ -155,7 +155,7 @@ func (self *Machine) startGrep(tracker *MembershipTracker, ctx context.Context, 
 		searchWg.Wait()
 
 		for machineId, machineResult := range searchResults.results {
-			if machineResult == nil || machineResult.LineCount == 0 {
+			if machineResult == nil {
 				continue
 			}
 			fmt.Printf("Found the following result for %+s:\n", machineId)
@@ -171,7 +171,7 @@ func (self *Machine) startGrep(tracker *MembershipTracker, ctx context.Context, 
 
 		fmt.Println("\n********** SUMMARY BELOW **********")
 		for _, machineResult := range searchResults.results {
-			if machineResult == nil || machineResult.LineCount == 0 {
+			if machineResult == nil {
 				continue
 			}
 			matchCount += int(machineResult.LineCount)
