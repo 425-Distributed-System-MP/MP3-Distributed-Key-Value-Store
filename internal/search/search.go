@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -57,7 +58,7 @@ func LocalSearch(query string, flags []string) (pb.SearchResult, error) {
 
 	// get the actual filename
 	filename := path.Base(strings.ReplaceAll(filepath, `\`, `/`))
-	
+
 	// Execute the command
 	output, err := cmd.Output()
 	if err != nil {
@@ -70,9 +71,32 @@ func LocalSearch(query string, flags []string) (pb.SearchResult, error) {
 		}
 	}
 	log.Printf("Successfully ran grep command on query: %v, with args: %v", query, flags)
+	if hasCountFlag(flags) {
+		count, err := strconv.Atoi(strings.TrimSpace(string(output)))
+		if err != nil {
+			return pb.SearchResult{Filename: filename}, &errors.LogQueryError{
+				Code:    errors.ExecutionError,
+				Message: fmt.Sprintf("Invalid grep count %q: %v", strings.TrimSpace(string(output)), err),
+			}
+		}
+		return pb.SearchResult{Filename: filename, LineCount: int32(count)}, nil
+	}
+
 	// Process the output and populate the SearchResult
 	// - the last entry in a non-empty output is a newline character
 	logs := strings.Split(string(output), "\n")
 	logs = logs[:len(logs)-1]
 	return pb.SearchResult{Filename: filename, LineCount: int32(len(logs)), Logs: logs}, nil
+}
+
+func hasCountFlag(flags []string) bool {
+	for _, flag := range flags {
+		if flag == "--count" {
+			return true
+		}
+		if strings.HasPrefix(flag, "-") && !strings.HasPrefix(flag, "--") && strings.Contains(flag[1:], "c") {
+			return true
+		}
+	}
+	return false
 }

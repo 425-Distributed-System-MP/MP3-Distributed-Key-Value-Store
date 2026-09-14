@@ -32,6 +32,12 @@ func loadMachines(path string) ([]Machine, error) {
 func LoadNewMachine() (*Machine, *MembershipTracker, error) {
 
 	configPath := "configs/machines.json"
+	envPath := ".env"
+	// testing workaround
+	if _, err := os.Stat(configPath); os.IsNotExist(err) {
+		configPath = "../../configs/machines.json"
+		envPath = "../../.env"
+	}
 
 	machine := &Machine{}
 	tracker := &MembershipTracker{
@@ -39,7 +45,7 @@ func LoadNewMachine() (*Machine, *MembershipTracker, error) {
 		mu:        sync.Mutex{},
 	}
 
-	if err := config.LoadDotEnv(".env"); err != nil {
+	if err := config.LoadDotEnv(envPath); err != nil {
 		log.Printf("failed to load .env file: %v", err)
 		return machine, tracker, err
 	}

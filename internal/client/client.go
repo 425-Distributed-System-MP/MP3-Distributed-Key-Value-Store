@@ -121,40 +121,14 @@ func (self *Machine) startGrep(tracker *MembershipTracker, ctx context.Context, 
 		}
 
 		searchParams := <-queue
-		searchWg := sync.WaitGroup{}
-		searchResults := SearchResultMap{
-			mu:      sync.Mutex{},
-			results: make(map[string]*pb.SearchResult),
-		}
+		
+		searchResults := self.grep(tracker, ctx, conns, searchParams)
 
-		// grep local file
-		searchWg.Add(1)
-		errChan := make(chan error, 1)
-		go func() {
-			defer searchWg.Done()
-			localSearchResult, err := search.LocalSearch(searchParams.Query, searchParams.Flags)
-			if err != nil {
-				log.Printf("Cannot process search query: %v", err)
-				errChan <- err
-				return
-			}
-			searchResults.mu.Lock()
-			searchResults.results[self.ID] = &localSearchResult
-			searchResults.mu.Unlock()
-			errChan <- nil
-		}()
-
-		if <-errChan != nil {
-			fmt.Println("Received invalid request. Please try again.")
+		if searchResults == nil {
 			continue
 		}
 
-		// send distributed grep
-		self.broadcastSearch(ctx, conns, tracker, searchParams, &searchResults, &searchWg)
-
-		searchWg.Wait()
-
-		for machineId, machineResult := range searchResults.results {
+		for machineId, machineResult := range searchResults {
 			if machineResult == nil {
 				continue
 			}
@@ -170,7 +144,7 @@ func (self *Machine) startGrep(tracker *MembershipTracker, ctx context.Context, 
 		var matchCount int
 
 		fmt.Println("\n********** SUMMARY BELOW **********")
-		for _, machineResult := range searchResults.results {
+		for _, machineResult := range searchResults {
 			if machineResult == nil {
 				continue
 			}
@@ -182,6 +156,42 @@ func (self *Machine) startGrep(tracker *MembershipTracker, ctx context.Context, 
 		fmt.Println("\n********** SUMMARY ABOVE **********")
 		fmt.Println()
 	}
+}
+
+func (self *Machine) grep(tracker *MembershipTracker, ctx context.Context, conns map[string]*grpc.ClientConn, searchParams *pb.SearchParams) map[string]*pb.SearchResult{
+	searchWg := sync.WaitGroup{}
+	searchResults := SearchResultMap{
+		mu:      sync.Mutex{},
+		results: make(map[string]*pb.SearchResult),
+	}
+
+	// grep local file
+	searchWg.Add(1)
+	errChan := make(chan error, 1)
+	go func() {
+		defer searchWg.Done()
+		localSearchResult, err := search.LocalSearch(searchParams.Query, searchParams.Flags)
+		if err != nil {
+			log.Printf("Cannot process search query: %v", err)
+			errChan <- err
+			return
+		}
+		searchResults.mu.Lock()
+		searchResults.results[self.ID] = &localSearchResult
+		searchResults.mu.Unlock()
+		errChan <- nil
+	}()
+
+	if <-errChan != nil {
+		fmt.Println("Received invalid request. Please try again.")
+		return nil
+	}
+
+	// send distributed grep
+	self.broadcastSearch(ctx, conns, tracker, searchParams, &searchResults, &searchWg)
+
+	searchWg.Wait()
+	return searchResults.results
 }
 
 func getUserinput(scanner *bufio.Scanner, queue chan<- *pb.SearchParams) error {
