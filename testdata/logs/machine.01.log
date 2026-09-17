@@ -1,0 +1,80 @@
+2026-09-10 00:03:41.000 [INFO] [machine01] [auth] User frank logged out
+2026-09-10 00:04:17.000 [INFO] [machine01] [worker] Replicated block blk-846a32 to machine10
+2026-09-10 00:04:40.000 [ERROR] [machine01] [auth] Authentication failed for user grace: invalid token
+2026-09-10 00:05:05.000 [DEBUG] [machine01] [heartbeat] Cache hit for key session:frank
+2026-09-10 00:05:41.000 [INFO] [machine01] [gateway] Leader election completed, new leader: machine07
+2026-09-10 00:05:57.000 [ERROR] [machine01] [storage] Job job-dcb74f failed with exception: NullPointerException
+2026-09-10 00:06:27.000 [ERROR] [machine01] [heartbeat] Failed to write block blk-5e0853: disk full
+2026-09-10 00:07:00.000 [ERROR] [machine01] [scheduler] Authentication failed for user bob: invalid token
+2026-09-10 00:07:05.000 [ERROR] [machine01] [auth] Job job-f58d66 failed with exception: NullPointerException
+2026-09-10 00:07:27.000 [INFO] [machine01] [heartbeat] Heartbeat sent to coordinator
+2026-09-10 00:08:04.000 [ERROR] [machine01] [worker] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:08:11.000 [INFO] [machine01] [gateway] Leader election completed, new leader: machine05
+2026-09-10 00:08:38.000 [ERROR] [machine01] [auth] Connection timeout to machine09
+2026-09-10 00:09:16.000 [ERROR] [machine01] [gateway] Job job-a11f51 failed with exception: NullPointerException
+2026-09-10 00:09:54.000 [ERROR] [machine01] [auth] Authentication failed for user erin: invalid token
+2026-09-10 00:10:24.000 [ERROR] [machine01] [gateway] Authentication failed for user alice: invalid token
+2026-09-10 00:10:41.000 [INFO] [machine01] [auth] User frank logged out
+2026-09-10 00:11:03.000 [INFO] [machine01] [auth] Started processing job job-ed0324
+2026-09-10 00:11:26.000 [INFO] [machine01] [gateway] Replicated block blk-5d05ad to machine05
+2026-09-10 00:11:44.000 [INFO] [machine01] [worker] Completed job job-1f76eb in 313ms
+2026-09-10 00:12:07.000 [ERROR] [machine01] [gateway] Failed to write block blk-3dbad3: disk full
+2026-09-10 00:12:24.000 [INFO] [machine01] [storage] Received heartbeat ack
+2026-09-10 00:12:33.000 [INFO] [machine01] [storage] Replicated block blk-6daeee to machine08
+2026-09-10 00:13:04.000 [INFO] [machine01] [storage] Completed job job-a27976 in 151ms
+2026-09-10 00:13:17.000 [WARN] [machine01] [storage] Retrying request to machine09, attempt 30
+2026-09-10 00:13:53.000 [ERROR] [machine01] [worker] Authentication failed for user grace: invalid token
+2026-09-10 00:14:09.000 [DEBUG] [machine01] [gateway] Cache hit for key session:carol
+2026-09-10 00:14:36.000 [WARN] [machine01] [scheduler] Retrying request to machine02, attempt 32
+2026-09-10 00:14:58.000 [WARN] [machine01] [gateway] Retrying request to machine04, attempt 25
+2026-09-10 00:15:28.000 [DEBUG] [machine01] [auth] GC pause took 20ms
+2026-09-10 00:16:08.000 [INFO] [machine01] [scheduler] Started processing job job-f36e8b
+2026-09-10 00:16:34.000 [INFO] [machine01] [scheduler] Replicated block blk-db2a0d to machine03
+2026-09-10 00:16:58.000 [WARN] [machine01] [heartbeat] Queue depth exceeded threshold: 37 pending jobs
+2026-09-10 00:17:23.000 [DEBUG] [machine01] [scheduler] GC pause took 349ms
+2026-09-10 00:17:59.000 [INFO] [machine01] [worker] Leader election completed, new leader: machine09
+2026-09-10 00:18:22.000 [WARN] [machine01] [worker] Queue depth exceeded threshold: 7 pending jobs
+2026-09-10 00:18:37.000 [WARN] [machine01] [worker] Connection to machine04 slow (715ms)
+2026-09-10 00:18:49.000 [INFO] [machine01] [scheduler] Received heartbeat ack
+2026-09-10 00:19:28.000 [ERROR] [machine01] [gateway] Authentication failed for user grace: invalid token
+2026-09-10 00:20:04.000 [INFO] [machine01] [storage] User alice logged in successfully
+2026-09-10 00:20:19.000 [INFO] [machine01] [storage] Started processing job job-421599
+2026-09-10 00:20:22.000 [WARN] [machine01] [heartbeat] Disk usage at 77% on /data
+2026-09-10 00:20:54.000 [INFO] [machine01] [worker] User carol logged in successfully
+2026-09-10 00:21:02.000 [WARN] [machine01] [heartbeat] Retrying request to machine10, attempt 19
+2026-09-10 00:21:34.000 [INFO] [machine01] [worker] User frank logged out
+2026-09-10 00:22:01.000 [ERROR] [machine01] [heartbeat] Connection timeout to machine09
+2026-09-10 00:22:33.000 [INFO] [machine01] [scheduler] Started processing job job-fbacea
+2026-09-10 00:22:58.000 [WARN] [machine01] [worker] Retrying request to machine04, attempt 31
+2026-09-10 00:23:38.000 [WARN] [machine01] [heartbeat] Retrying request to machine03, attempt 29
+2026-09-10 00:23:58.000 [INFO] [machine01] [gateway] Heartbeat sent to coordinator
+2026-09-10 00:24:30.000 [ERROR] [machine01] [scheduler] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:24:50.000 [INFO] [machine01] [scheduler] Replicated block blk-90c801 to machine08
+2026-09-10 00:25:09.000 [INFO] [machine01] [scheduler] Leader election completed, new leader: machine07
+2026-09-10 00:25:21.000 [INFO] [machine01] [heartbeat] Replicated block blk-a3e247 to machine04
+2026-09-10 00:25:47.000 [ERROR] [machine01] [storage] Job job-c083eb failed with exception: NullPointerException
+2026-09-10 00:26:08.000 [ERROR] [machine01] [scheduler] Authentication failed for user frank: invalid token
+2026-09-10 00:26:38.000 [WARN] [machine01] [worker] Connection to machine10 slow (34ms)
+2026-09-10 00:27:13.000 [WARN] [machine01] [storage] Connection to machine02 slow (658ms)
+2026-09-10 00:27:27.000 [ERROR] [machine01] [storage] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:27:48.000 [INFO] [machine01] [auth] Heartbeat sent to coordinator
+2026-09-10 00:27:52.000 [ERROR] [machine01] [worker] Connection timeout to machine08
+2026-09-10 00:28:22.000 [ERROR] [machine01] [worker] Failed to write block blk-ecd3ad: disk full
+2026-09-10 00:28:46.000 [INFO] [machine01] [scheduler] Started processing job job-222d3b
+2026-09-10 00:28:50.000 [DEBUG] [machine01] [heartbeat] Cache miss for key session:carol
+2026-09-10 00:29:08.000 [INFO] [machine01] [scheduler] Heartbeat sent to coordinator
+2026-09-10 00:29:30.000 [INFO] [machine01] [gateway] Completed job job-a21451 in 691ms
+2026-09-10 00:30:03.000 [INFO] [machine01] [worker] User dave logged out
+2026-09-10 00:30:24.000 [INFO] [machine01] [scheduler] User dave logged out
+2026-09-10 00:31:01.000 [WARN] [machine01] [storage] Retrying request to machine08, attempt 38
+2026-09-10 00:31:07.000 [WARN] [machine01] [gateway] Retrying request to machine06, attempt 10
+2026-09-10 00:31:19.000 [ERROR] [machine01] [worker] Authentication failed for user grace: invalid token
+2026-09-10 00:31:57.000 [INFO] [machine01] [heartbeat] Received heartbeat ack
+2026-09-10 00:32:10.000 [DEBUG] [machine01] [worker] GC pause took 517ms
+2026-09-10 00:32:35.000 [WARN] [machine01] [heartbeat] Disk usage at 91% on /data
+2026-09-10 00:33:18.000 [WARN] [machine01] [scheduler] Retrying request to machine04, attempt 14
+2026-09-10 00:33:31.000 [INFO] [machine01] [worker] Leader election completed, new leader: machine04
+2026-09-10 00:34:15.000 [INFO] [machine01] [scheduler] Leader election completed, new leader: machine09
+2026-09-10 00:34:26.000 [INFO] [machine01] [scheduler] Replicated block blk-258e4d to machine04
+2026-09-10 00:34:49.000 [INFO] [machine01] [scheduler] Heartbeat sent to coordinator
+2026-09-10 00:35:34.000 [INFO] [machine01] [scheduler] Started processing job job-020864

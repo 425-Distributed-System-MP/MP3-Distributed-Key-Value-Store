@@ -1,0 +1,80 @@
+2026-09-10 00:30:11.000 [INFO] [machine10] [scheduler] Started processing job job-3d5f87
+2026-09-10 00:30:22.000 [INFO] [machine10] [heartbeat] Heartbeat sent to coordinator
+2026-09-10 00:30:35.000 [DEBUG] [machine10] [heartbeat] GC pause took 374ms
+2026-09-10 00:30:51.000 [DEBUG] [machine10] [scheduler] Cache miss for key session:dave
+2026-09-10 00:31:16.000 [INFO] [machine10] [heartbeat] Received heartbeat ack
+2026-09-10 00:31:22.000 [DEBUG] [machine10] [heartbeat] GC pause took 383ms
+2026-09-10 00:31:44.000 [ERROR] [machine10] [gateway] Authentication failed for user bob: invalid token
+2026-09-10 00:31:48.000 [INFO] [machine10] [gateway] User carol logged in successfully
+2026-09-10 00:32:23.000 [ERROR] [machine10] [heartbeat] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:32:39.000 [ERROR] [machine10] [auth] Failed to write block blk-b1d2e0: disk full
+2026-09-10 00:33:00.000 [ERROR] [machine10] [auth] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:33:45.000 [WARN] [machine10] [gateway] Connection to machine07 slow (157ms)
+2026-09-10 00:34:11.000 [WARN] [machine10] [gateway] Connection to machine01 slow (401ms)
+2026-09-10 00:34:31.000 [ERROR] [machine10] [gateway] Job job-6ffdd5 failed with exception: NullPointerException
+2026-09-10 00:34:47.000 [ERROR] [machine10] [heartbeat] Failed to write block blk-9d349a: disk full
+2026-09-10 00:34:56.000 [WARN] [machine10] [gateway] Connection to machine08 slow (335ms)
+2026-09-10 00:35:17.000 [ERROR] [machine10] [heartbeat] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:35:35.000 [INFO] [machine10] [scheduler] User dave logged in successfully
+2026-09-10 00:35:56.000 [ERROR] [machine10] [auth] Authentication failed for user bob: invalid token
+2026-09-10 00:35:58.000 [WARN] [machine10] [scheduler] Disk usage at 88% on /data
+2026-09-10 00:36:17.000 [INFO] [machine10] [storage] Completed job job-031afb in 146ms
+2026-09-10 00:36:20.000 [DEBUG] [machine10] [auth] Cache miss for key session:erin
+2026-09-10 00:36:47.000 [DEBUG] [machine10] [heartbeat] GC pause took 834ms
+2026-09-10 00:37:31.000 [ERROR] [machine10] [worker] Job job-7f1177 failed with exception: NullPointerException
+2026-09-10 00:38:03.000 [INFO] [machine10] [gateway] Heartbeat sent to coordinator
+2026-09-10 00:38:38.000 [INFO] [machine10] [storage] Heartbeat sent to coordinator
+2026-09-10 00:39:20.000 [ERROR] [machine10] [gateway] Failed to write block blk-969be1: disk full
+2026-09-10 00:39:57.000 [DEBUG] [machine10] [storage] Cache hit for key session:erin
+2026-09-10 00:40:36.000 [DEBUG] [machine10] [heartbeat] Cache miss for key session:alice
+2026-09-10 00:40:49.000 [WARN] [machine10] [auth] Disk usage at 61% on /data
+2026-09-10 00:40:57.000 [INFO] [machine10] [scheduler] User dave logged in successfully
+2026-09-10 00:41:09.000 [INFO] [machine10] [storage] Heartbeat sent to coordinator
+2026-09-10 00:41:54.000 [ERROR] [machine10] [worker] Connection timeout to machine04
+2026-09-10 00:42:21.000 [INFO] [machine10] [scheduler] Completed job job-eb94fd in 369ms
+2026-09-10 00:42:56.000 [INFO] [machine10] [gateway] Completed job job-4a546c in 84ms
+2026-09-10 00:43:11.000 [DEBUG] [machine10] [storage] GC pause took 768ms
+2026-09-10 00:43:18.000 [ERROR] [machine10] [heartbeat] Connection timeout to machine03
+2026-09-10 00:43:23.000 [INFO] [machine10] [storage] User dave logged in successfully
+2026-09-10 00:43:26.000 [ERROR] [machine10] [auth] Connection timeout to machine01
+2026-09-10 00:43:57.000 [DEBUG] [machine10] [auth] Cache hit for key session:alice
+2026-09-10 00:43:58.000 [INFO] [machine10] [auth] Started processing job job-e25e8c
+2026-09-10 00:44:17.000 [ERROR] [machine10] [worker] Authentication failed for user dave: invalid token
+2026-09-10 00:45:01.000 [ERROR] [machine10] [heartbeat] Lost connection to coordinator, entering recovery mode
+2026-09-10 00:45:25.000 [ERROR] [machine10] [auth] Job job-f18dd2 failed with exception: NullPointerException
+2026-09-10 00:45:36.000 [INFO] [machine10] [gateway] User frank logged in successfully
+2026-09-10 00:46:21.000 [WARN] [machine10] [scheduler] Retrying request to machine01, attempt 43
+2026-09-10 00:46:52.000 [INFO] [machine10] [auth] Replicated block blk-257db7 to machine02
+2026-09-10 00:47:20.000 [INFO] [machine10] [worker] Received heartbeat ack
+2026-09-10 00:47:52.000 [INFO] [machine10] [worker] User erin logged in successfully
+2026-09-10 00:48:12.000 [ERROR] [machine10] [gateway] Connection timeout to machine09
+2026-09-10 00:48:49.000 [INFO] [machine10] [storage] Replicated block blk-6496ba to machine06
+2026-09-10 00:49:23.000 [INFO] [machine10] [storage] Completed job job-976a5f in 384ms
+2026-09-10 00:49:28.000 [DEBUG] [machine10] [storage] Cache hit for key session:dave
+2026-09-10 00:49:35.000 [ERROR] [machine10] [heartbeat] Connection timeout to machine07
+2026-09-10 00:50:19.000 [WARN] [machine10] [storage] Disk usage at 51% on /data
+2026-09-10 00:50:57.000 [DEBUG] [machine10] [storage] GC pause took 829ms
+2026-09-10 00:51:08.000 [INFO] [machine10] [heartbeat] Completed job job-3079dc in 457ms
+2026-09-10 00:51:33.000 [ERROR] [machine10] [storage] Authentication failed for user alice: invalid token
+2026-09-10 00:52:18.000 [WARN] [machine10] [gateway] Retrying request to machine03, attempt 44
+2026-09-10 00:53:00.000 [INFO] [machine10] [worker] User frank logged in successfully
+2026-09-10 00:53:24.000 [DEBUG] [machine10] [worker] Cache hit for key session:bob
+2026-09-10 00:53:53.000 [INFO] [machine10] [scheduler] Started processing job job-d857d9
+2026-09-10 00:54:04.000 [INFO] [machine10] [worker] Leader election completed, new leader: machine01
+2026-09-10 00:54:15.000 [DEBUG] [machine10] [gateway] Cache hit for key session:grace
+2026-09-10 00:54:23.000 [INFO] [machine10] [storage] Leader election completed, new leader: machine03
+2026-09-10 00:54:50.000 [INFO] [machine10] [worker] Completed job job-f4162b in 863ms
+2026-09-10 00:55:22.000 [INFO] [machine10] [heartbeat] Replicated block blk-407e8f to machine01
+2026-09-10 00:55:52.000 [WARN] [machine10] [worker] Connection to machine04 slow (303ms)
+2026-09-10 00:56:15.000 [ERROR] [machine10] [gateway] Failed to write block blk-503481: disk full
+2026-09-10 00:56:56.000 [ERROR] [machine10] [auth] Failed to write block blk-b13efd: disk full
+2026-09-10 00:57:39.000 [ERROR] [machine10] [worker] Job job-4cae84 failed with exception: NullPointerException
+2026-09-10 00:57:40.000 [INFO] [machine10] [gateway] Started processing job job-6d4d86
+2026-09-10 00:58:24.000 [ERROR] [machine10] [worker] Connection timeout to machine02
+2026-09-10 00:58:46.000 [ERROR] [machine10] [storage] Failed to write block blk-777e43: disk full
+2026-09-10 00:59:10.000 [WARN] [machine10] [scheduler] Disk usage at 76% on /data
+2026-09-10 00:59:12.000 [DEBUG] [machine10] [worker] GC pause took 416ms
+2026-09-10 00:59:50.000 [WARN] [machine10] [worker] Retrying request to machine02, attempt 9
+2026-09-10 01:00:34.000 [WARN] [machine10] [worker] Connection to machine02 slow (41ms)
+2026-09-10 01:01:14.000 [ERROR] [machine10] [gateway] Failed to write block blk-3f791c: disk full
+2026-09-10 01:01:59.000 [ERROR] [machine10] [auth] Connection timeout to machine08
