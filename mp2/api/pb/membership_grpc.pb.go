@@ -20,7 +20,6 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	MembershipService_Join_FullMethodName   = "/pb.MembershipService/Join"
-	MembershipService_Leave_FullMethodName  = "/pb.MembershipService/Leave"
 	MembershipService_Gossip_FullMethodName = "/pb.MembershipService/Gossip"
 )
 
@@ -29,7 +28,6 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MembershipServiceClient interface {
 	Join(ctx context.Context, in *JoinRequest, opts ...grpc.CallOption) (*JoinResponse, error)
-	Leave(ctx context.Context, in *LeaveMessage, opts ...grpc.CallOption) (*EmptyMessage, error)
 	Gossip(ctx context.Context, in *GossipMessage, opts ...grpc.CallOption) (*EmptyMessage, error)
 }
 
@@ -51,16 +49,6 @@ func (c *membershipServiceClient) Join(ctx context.Context, in *JoinRequest, opt
 	return out, nil
 }
 
-func (c *membershipServiceClient) Leave(ctx context.Context, in *LeaveMessage, opts ...grpc.CallOption) (*EmptyMessage, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(EmptyMessage)
-	err := c.cc.Invoke(ctx, MembershipService_Leave_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *membershipServiceClient) Gossip(ctx context.Context, in *GossipMessage, opts ...grpc.CallOption) (*EmptyMessage, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(EmptyMessage)
@@ -76,7 +64,6 @@ func (c *membershipServiceClient) Gossip(ctx context.Context, in *GossipMessage,
 // for forward compatibility.
 type MembershipServiceServer interface {
 	Join(context.Context, *JoinRequest) (*JoinResponse, error)
-	Leave(context.Context, *LeaveMessage) (*EmptyMessage, error)
 	Gossip(context.Context, *GossipMessage) (*EmptyMessage, error)
 	mustEmbedUnimplementedMembershipServiceServer()
 }
@@ -90,9 +77,6 @@ type UnimplementedMembershipServiceServer struct{}
 
 func (UnimplementedMembershipServiceServer) Join(context.Context, *JoinRequest) (*JoinResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Join not implemented")
-}
-func (UnimplementedMembershipServiceServer) Leave(context.Context, *LeaveMessage) (*EmptyMessage, error) {
-	return nil, status.Error(codes.Unimplemented, "method Leave not implemented")
 }
 func (UnimplementedMembershipServiceServer) Gossip(context.Context, *GossipMessage) (*EmptyMessage, error) {
 	return nil, status.Error(codes.Unimplemented, "method Gossip not implemented")
@@ -136,24 +120,6 @@ func _MembershipService_Join_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MembershipService_Leave_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(LeaveMessage)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MembershipServiceServer).Leave(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: MembershipService_Leave_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MembershipServiceServer).Leave(ctx, req.(*LeaveMessage))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _MembershipService_Gossip_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(GossipMessage)
 	if err := dec(in); err != nil {
@@ -182,10 +148,6 @@ var MembershipService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Join",
 			Handler:    _MembershipService_Join_Handler,
-		},
-		{
-			MethodName: "Leave",
-			Handler:    _MembershipService_Leave_Handler,
 		},
 		{
 			MethodName: "Gossip",

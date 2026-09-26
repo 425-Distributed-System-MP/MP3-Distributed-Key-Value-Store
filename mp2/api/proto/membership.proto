@@ -37,16 +37,11 @@ message GossipMessage {
   repeated MemberEntry member_entries = 2;
 }
 
-message LeaveMessage {
-  NodeID node_id = 1;
-}
-
 message EmptyMessage {
 }
 
 service MembershipService {
   rpc Join(JoinRequest) returns (JoinResponse);
-  rpc Leave(LeaveMessage) returns (EmptyMessage);
   rpc Gossip(GossipMessage) returns (EmptyMessage);
 }
 

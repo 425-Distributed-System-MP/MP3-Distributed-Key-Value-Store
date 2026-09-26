@@ -341,50 +341,6 @@ func (x *GossipMessage) GetMemberEntries() []*MemberEntry {
 	return nil
 }
 
-type LeaveMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	NodeId        *NodeID                `protobuf:"bytes,1,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LeaveMessage) Reset() {
-	*x = LeaveMessage{}
-	mi := &file_membership_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LeaveMessage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LeaveMessage) ProtoMessage() {}
-
-func (x *LeaveMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LeaveMessage.ProtoReflect.Descriptor instead.
-func (*LeaveMessage) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *LeaveMessage) GetNodeId() *NodeID {
-	if x != nil {
-		return x.NodeId
-	}
-	return nil
-}
-
 type EmptyMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -393,7 +349,7 @@ type EmptyMessage struct {
 
 func (x *EmptyMessage) Reset() {
 	*x = EmptyMessage{}
-	mi := &file_membership_proto_msgTypes[6]
+	mi := &file_membership_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -405,7 +361,7 @@ func (x *EmptyMessage) String() string {
 func (*EmptyMessage) ProtoMessage() {}
 
 func (x *EmptyMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[6]
+	mi := &file_membership_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -418,7 +374,7 @@ func (x *EmptyMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmptyMessage.ProtoReflect.Descriptor instead.
 func (*EmptyMessage) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{6}
+	return file_membership_proto_rawDescGZIP(), []int{5}
 }
 
 var File_membership_proto protoreflect.FileDescriptor
@@ -444,19 +400,15 @@ const file_membership_proto_rawDesc = "" +
 	"\rGossipMessage\x120\n" +
 	"\x0esender_node_id\x18\x01 \x01(\v2\n" +
 	".pb.NodeIDR\fsenderNodeId\x126\n" +
-	"\x0emember_entries\x18\x02 \x03(\v2\x0f.pb.MemberEntryR\rmemberEntries\"3\n" +
-	"\fLeaveMessage\x12#\n" +
-	"\anode_id\x18\x01 \x01(\v2\n" +
-	".pb.NodeIDR\x06nodeId\"\x0e\n" +
+	"\x0emember_entries\x18\x02 \x03(\v2\x0f.pb.MemberEntryR\rmemberEntries\"\x0e\n" +
 	"\fEmptyMessage*}\n" +
 	"\fMemberStatus\x12\x1d\n" +
 	"\x19MEMBER_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MEMBER_STATUS_ALIVE\x10\x01\x12\x1b\n" +
 	"\x17MEMBER_STATUS_SUSPECTED\x10\x02\x12\x18\n" +
-	"\x14MEMBER_STATUS_FAILED\x10\x032\x9a\x01\n" +
+	"\x14MEMBER_STATUS_FAILED\x10\x032m\n" +
 	"\x11MembershipService\x12)\n" +
-	"\x04Join\x12\x0f.pb.JoinRequest\x1a\x10.pb.JoinResponse\x12+\n" +
-	"\x05Leave\x12\x10.pb.LeaveMessage\x1a\x10.pb.EmptyMessage\x12-\n" +
+	"\x04Join\x12\x0f.pb.JoinRequest\x1a\x10.pb.JoinResponse\x12-\n" +
 	"\x06Gossip\x12\x11.pb.GossipMessage\x1a\x10.pb.EmptyMessageB\aZ\x05../pbb\x06proto3"
 
 var (
@@ -472,7 +424,7 @@ func file_membership_proto_rawDescGZIP() []byte {
 }
 
 var file_membership_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_membership_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_membership_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_membership_proto_goTypes = []any{
 	(MemberStatus)(0),     // 0: pb.MemberStatus
 	(*NodeID)(nil),        // 1: pb.NodeID
@@ -480,28 +432,24 @@ var file_membership_proto_goTypes = []any{
 	(*JoinRequest)(nil),   // 3: pb.JoinRequest
 	(*JoinResponse)(nil),  // 4: pb.JoinResponse
 	(*GossipMessage)(nil), // 5: pb.GossipMessage
-	(*LeaveMessage)(nil),  // 6: pb.LeaveMessage
-	(*EmptyMessage)(nil),  // 7: pb.EmptyMessage
+	(*EmptyMessage)(nil),  // 6: pb.EmptyMessage
 }
 var file_membership_proto_depIdxs = []int32{
-	1,  // 0: pb.MemberEntry.node_id:type_name -> pb.NodeID
-	0,  // 1: pb.MemberEntry.status:type_name -> pb.MemberStatus
-	1,  // 2: pb.JoinRequest.node_id:type_name -> pb.NodeID
-	2,  // 3: pb.JoinResponse.members:type_name -> pb.MemberEntry
-	1,  // 4: pb.GossipMessage.sender_node_id:type_name -> pb.NodeID
-	2,  // 5: pb.GossipMessage.member_entries:type_name -> pb.MemberEntry
-	1,  // 6: pb.LeaveMessage.node_id:type_name -> pb.NodeID
-	3,  // 7: pb.MembershipService.Join:input_type -> pb.JoinRequest
-	6,  // 8: pb.MembershipService.Leave:input_type -> pb.LeaveMessage
-	5,  // 9: pb.MembershipService.Gossip:input_type -> pb.GossipMessage
-	4,  // 10: pb.MembershipService.Join:output_type -> pb.JoinResponse
-	7,  // 11: pb.MembershipService.Leave:output_type -> pb.EmptyMessage
-	7,  // 12: pb.MembershipService.Gossip:output_type -> pb.EmptyMessage
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	1, // 0: pb.MemberEntry.node_id:type_name -> pb.NodeID
+	0, // 1: pb.MemberEntry.status:type_name -> pb.MemberStatus
+	1, // 2: pb.JoinRequest.node_id:type_name -> pb.NodeID
+	2, // 3: pb.JoinResponse.members:type_name -> pb.MemberEntry
+	1, // 4: pb.GossipMessage.sender_node_id:type_name -> pb.NodeID
+	2, // 5: pb.GossipMessage.member_entries:type_name -> pb.MemberEntry
+	3, // 6: pb.MembershipService.Join:input_type -> pb.JoinRequest
+	5, // 7: pb.MembershipService.Gossip:input_type -> pb.GossipMessage
+	4, // 8: pb.MembershipService.Join:output_type -> pb.JoinResponse
+	6, // 9: pb.MembershipService.Gossip:output_type -> pb.EmptyMessage
+	8, // [8:10] is the sub-list for method output_type
+	6, // [6:8] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_membership_proto_init() }
@@ -515,7 +463,7 @@ func file_membership_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_membership_proto_rawDesc), len(file_membership_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   7,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
