@@ -15,6 +15,7 @@ enum MemberStatus {
   MEMBER_STATUS_ALIVE = 1;
   MEMBER_STATUS_SUSPECTED = 2;
   MEMBER_STATUS_FAILED = 3;
+  MEMBER_STATUS_LEFT = 4;
 }
 
 message MemberEntry {

@@ -2,11 +2,12 @@ package server
 
 import (
 	"context"
-	"log"
 	"time"
 
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/api/pb"
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/internal/client"
+	"MP2-Distributed-Group-Membership/mp2/api/pb"
+	"MP2-Distributed-Group-Membership/mp2/internal/client"
+	"MP2-Distributed-Group-Membership/mp2/internal/logging"
+	"MP2-Distributed-Group-Membership/mp2/internal/membership"
 )
 
 const (
@@ -29,14 +30,16 @@ func (s *MembershipServer) failureDetectionLoop(ctx context.Context) {
 }
 
 // checkFailures marks members whose heartbeat has gone stale as FAILED, and
-// garbage-collects entries that have been FAILED long enough to have been
-// gossiped around the group already.
+// garbage-collects entries that have been FAILED/LEFT long enough to have been
+// gossiped around the group already. Logging and closing connections happen
+// after the lock is released.
 func (s *MembershipServer) checkFailures() {
 	now := time.Now()
-	selfKey := nodeKey(s.selfID)
+	var failed []*pb.NodeID
+	var removed []membership.NodeKey
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	selfKey := membership.ToNodeKey(s.selfID)
 
 	for key, m := range s.members {
 		if key == selfKey {
@@ -48,16 +51,24 @@ func (s *MembershipServer) checkFailures() {
 			if now.Sub(s.lastHeartbeatTime[key]) > failureTimeout {
 				m.Status = pb.MemberStatus_MEMBER_STATUS_FAILED
 				s.failedAt[key] = now
-				client.Evict(nodeAddr(m.GetNodeId()))
-				log.Printf("[failure] detected failure of %s (no heartbeat for %s)", key, failureTimeout)
+				failed = append(failed, m.GetNodeId())
 			}
-		case pb.MemberStatus_MEMBER_STATUS_FAILED:
+		case pb.MemberStatus_MEMBER_STATUS_FAILED, pb.MemberStatus_MEMBER_STATUS_LEFT:
 			if now.Sub(s.failedAt[key]) > cleanupAfter {
 				delete(s.members, key)
 				delete(s.lastHeartbeatTime, key)
 				delete(s.failedAt, key)
-				log.Printf("[failure] removed %s from membership list", key)
+				removed = append(removed, key)
 			}
 		}
+	}
+	s.mu.Unlock()
+
+	for _, id := range failed {
+		client.Evict(membership.NodeAddr(id))
+		logging.DetectedEvent(logging.Fail, id).Log()
+	}
+	for _, key := range removed {
+		logging.LogSystem(logging.Info, "removed %s from membership list", key)
 	}
 }

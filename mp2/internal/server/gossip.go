@@ -2,11 +2,12 @@ package server
 
 import (
 	"context"
-	"log"
 	"time"
 
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/api/pb"
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/internal/client"
+	"MP2-Distributed-Group-Membership/mp2/api/pb"
+	"MP2-Distributed-Group-Membership/mp2/internal/client"
+	"MP2-Distributed-Group-Membership/mp2/internal/logging"
+	"MP2-Distributed-Group-Membership/mp2/internal/membership"
 )
 
 const (
@@ -36,11 +37,11 @@ func (s *MembershipServer) gossipLoop(ctx context.Context) {
 // gossipRound increments our own heartbeat counter, picks the next round-robin
 func (s *MembershipServer) gossipRound() {
 	s.mu.Lock()
-	selfKey := nodeKey(s.selfID)
+	selfKey := membership.ToNodeKey(s.selfID)
 	self, ok := s.members[selfKey]
 
 	// have left the group, do not gossip
-	if ok && self.GetStatus() == pb.MemberStatus_MEMBER_STATUS_FAILED {
+	if ok && self.GetStatus() == pb.MemberStatus_MEMBER_STATUS_LEFT {
 		s.mu.Unlock()
 		return
 	}
@@ -54,73 +55,120 @@ func (s *MembershipServer) gossipRound() {
 	for _, peerAddr := range peers {
 		go func(addr string) {
 			if err := client.SendGossip(addr, msg); err != nil {
-				log.Printf("[gossip] failed to gossip to %s: %v", addr, err)
+				logging.LogSystem(logging.Error, "failed to gossip to %s: %v", addr, err)
 			}
 		}(peerAddr)
 	}
 }
 
-// prepareGossipLocked picks the addresses of the next round-robin peers and snapshots the
-// membership list into a gossip message. The caller must hold s.mu.
+// prepareGossipLocked picks the addresses of the next round-robin active peers and
+// snapshots the membership list (active entries plus retained FAILED/LEFT entries)
+// into a gossip message. The caller must hold s.mu.
 func (s *MembershipServer) prepareGossipLocked() ([]string, *pb.GossipMessage) {
-	selfKey := nodeKey(s.selfID)
+	selfKey := membership.ToNodeKey(s.selfID)
 
-	alive := make([]string, 0, len(s.members))
+	alive := make([]membership.NodeKey, 0, len(s.members))
 	snapshot := make([]*pb.MemberEntry, 0, len(s.members))
 	for key, m := range s.members {
-		if m.GetStatus() == pb.MemberStatus_MEMBER_STATUS_ALIVE {
-			snapshot = append(snapshot, m)
-			if key != selfKey {
-				alive = append(alive, key)
-			}
+		if isActive(m) || m.GetStatus() == pb.MemberStatus_MEMBER_STATUS_LEFT || m.GetStatus() == pb.MemberStatus_MEMBER_STATUS_FAILED {
+			snapshot = append(snapshot, membership.CloneMemberEntry(m))
+		}
+		if isActive(m) && key != selfKey {
+			alive = append(alive, key)
 		}
 	}
 	addrs := make([]string, 0, gossipFanout)
 	for _, key := range s.nextPeersRoundRobin(alive) {
-		addrs = append(addrs, nodeAddr(s.members[key].GetNodeId()))
+		addrs = append(addrs, membership.NodeAddr(s.members[key].GetNodeId()))
 	}
 	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot}
 }
 
 // Gossip handles an incoming push from a peer
 func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*pb.EmptyMessage, error) {
-	selfKey := nodeKey(s.selfID)
+	s.Merge(req.GetSenderNodeId(), req.GetMemberEntries())
+	return &pb.EmptyMessage{}, nil
+}
+
+// Merge applies every entry gossiped by sender to the local list, then logs
+// the resulting changes after releasing the lock.
+func (s *MembershipServer) Merge(sender *pb.NodeID, entries []*pb.MemberEntry) {
+	var events []logging.Logger
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
+	for _, incoming := range entries {
+		events = s.updateLocked(sender, incoming, events)
+	}
+	s.mu.Unlock()
 
-	for _, incoming := range req.GetMemberEntries() {
-		key := nodeKey(incoming.GetNodeId())
-		if key == selfKey {
-			continue
-		}
+	for _, e := range events {
+		e.Log()
+	}
+}
 
-		existing, known := s.members[key]
-		if !known {
-			if incoming.GetStatus() != pb.MemberStatus_MEMBER_STATUS_ALIVE {
-				continue
-			}
-			s.members[key] = incoming
-			s.lastHeartbeatTime[key] = time.Now()
-			log.Printf("[gossip] learned new member %s from %s (members: %d)", key, nodeKey(req.GetSenderNodeId()), len(s.members))
-			continue
-		}
+// Update applies a single entry gossiped by sender to the local list, then
+// logs the resulting change after releasing the lock.
+func (s *MembershipServer) Update(sender *pb.NodeID, incoming *pb.MemberEntry) {
+	s.mu.Lock()
+	events := s.updateLocked(sender, incoming, nil)
+	s.mu.Unlock()
 
-		// If the incoming entry is not newer, ignore it.
-		if incoming.GetHeartbeatCounter() <= existing.GetHeartbeatCounter() {
-			continue
-		}
+	for _, e := range events {
+		e.Log()
+	}
+}
 
-		if incoming.GetStatus() == pb.MemberStatus_MEMBER_STATUS_ALIVE {
-			s.lastHeartbeatTime[key] = time.Now()
-			delete(s.failedAt, key)
-			s.members[key] = incoming
-		} else if existing.GetStatus() == pb.MemberStatus_MEMBER_STATUS_ALIVE && incoming.GetStatus() == pb.MemberStatus_MEMBER_STATUS_FAILED {
-			log.Printf("[gossip] %s reported as failed by %s", key, nodeKey(req.GetSenderNodeId()))
-			s.failedAt[key] = time.Now()
-			s.members[key] = incoming
-		}
+// updateLocked applies the merge rule to one incoming entry and appends a log
+// event for any change to events, which it returns. The caller must hold s.mu
+// and log the events after releasing it.
+func (s *MembershipServer) updateLocked(sender *pb.NodeID, incoming *pb.MemberEntry, events []logging.Logger) []logging.Logger {
+	selfKey := membership.ToNodeKey(s.selfID)
+	key := membership.ToNodeKey(incoming.GetNodeId())
+	if key == selfKey {
+		return events
 	}
 
-	return &pb.EmptyMessage{}, nil
+	existing, known := s.members[key]
+	existingStatus, incomingStatus := existing.GetStatus(), incoming.GetStatus()
+	if !known {
+		if incomingStatus != pb.MemberStatus_MEMBER_STATUS_ALIVE {
+			return events
+		}
+		s.members[key] = membership.CloneMemberEntry(incoming)
+		s.lastHeartbeatTime[key] = time.Now()
+		return append(events, logging.InformedEvent(logging.Join, sender, incoming.GetNodeId()))
+	}
+
+	// If the incoming entry is not newer, ignore it. A leaving node increments its
+	// heartbeat when it marks itself LEFT, so its LEFT entry is always newer than
+	// any copy of it still ALIVE or FAILED.
+	if incoming.GetHeartbeatCounter() <= existing.GetHeartbeatCounter() {
+		return events
+	}
+
+	// A LEFT entry is final.
+	if existingStatus == pb.MemberStatus_MEMBER_STATUS_LEFT {
+		return events
+	}
+
+	switch incomingStatus {
+	case pb.MemberStatus_MEMBER_STATUS_LEFT:
+		events = append(events, logging.InformedEvent(logging.Leave, sender, incoming.GetNodeId()))
+		s.failedAt[key] = time.Now()
+		s.members[key] = membership.CloneMemberEntry(incoming)
+	case pb.MemberStatus_MEMBER_STATUS_ALIVE:
+		if existingStatus == pb.MemberStatus_MEMBER_STATUS_FAILED {
+			events = append(events, logging.InformedEvent(logging.Incarnation, sender, incoming.GetNodeId()))
+		}
+		s.lastHeartbeatTime[key] = time.Now()
+		delete(s.failedAt, key)
+		s.members[key] = membership.CloneMemberEntry(incoming)
+	case pb.MemberStatus_MEMBER_STATUS_FAILED:
+		if existingStatus == pb.MemberStatus_MEMBER_STATUS_ALIVE {
+			events = append(events, logging.InformedEvent(logging.Fail, sender, incoming.GetNodeId()))
+			s.failedAt[key] = time.Now()
+			s.members[key] = membership.CloneMemberEntry(incoming)
+		}
+	}
+	return events
 }

@@ -2,92 +2,83 @@ package main
 
 import (
 	"context"
-	"log"
 	"net"
+	"os"
 	"strconv"
-	"time"
 
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/api/pb"
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/internal/client"
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/internal/config"
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/internal/server"
+	"MP2-Distributed-Group-Membership/config"
+	"MP2-Distributed-Group-Membership/mp2/api/pb"
+	"MP2-Distributed-Group-Membership/mp2/internal/logging"
+	"MP2-Distributed-Group-Membership/mp2/internal/server"
 
 	"google.golang.org/grpc"
 )
 
 func main() {
 	if err := config.LoadDotEnv(".env"); err != nil {
-		log.Printf("failed to load .env file: %v", err)
+		logging.LogSystem(logging.Error, "failed to load .env file: %v", err)
 	}
 
-	machineID, err := config.LoadMachineIDFromEnv()
+	if logsFile, err := config.LoadLogsFileFromEnv(); err != nil {
+		logging.LogSystem(logging.Error, "%v; logging to the terminal only", err)
+	} else if err := logging.Setup(logsFile); err != nil {
+		logging.LogSystem(logging.Error, "%v; logging to the terminal only", err)
+	}
+
+	machines, err := config.LoadMachines("config/machines.json")
 	if err != nil {
-		log.Fatalf("failed to load machine ID: %v", err)
+		logging.Fatal("failed to load machines config: %v", err)
 	}
 
-	introducerID, err := config.LoadIntroducerIDFromEnv()
+	self, err := config.Self(machines)
 	if err != nil {
-		log.Fatalf("failed to load introducer ID: %v", err)
+		logging.Fatal("failed to find this machine: %v", err)
 	}
 
-	machines, err := config.LoadMachines("configs/machines.json")
+	introducer, err := config.Introducer(machines)
 	if err != nil {
-		log.Fatalf("failed to load machines config: %v", err)
+		logging.Fatal("failed to find the introducer: %v", err)
 	}
 
-	self, ok := config.FindByID(machines, machineID)
-	if !ok {
-		log.Fatalf("machine ID %q (from MACHINE_ID) not found in configs/machines.json", machineID)
-	}
-
-	introducer, ok := config.FindByID(machines, introducerID)
-	if !ok {
-		log.Fatalf("introducer ID %q (from INTRODUCER_ID) not found in configs/machines.json", introducerID)
-	}
-
-	selfHost, selfPortStr, err := net.SplitHostPort(self.Address)
+	introducerPort, err := config.LoadIntroducerPortFromEnv()
 	if err != nil {
-		log.Fatalf("failed to parse this machine's address %q: %v", self.Address, err)
+		logging.Fatal("failed to load introducer port: %v", err)
 	}
+
+	// The port comes from MACHINE_PORT in .env; a command-line argument overrides it.
+	selfPortStr := ""
+	if len(os.Args) > 1 {
+		selfPortStr = os.Args[1]
+	} else if selfPortStr, err = config.LoadMachinePortFromEnv(); err != nil {
+		logging.Fatal("failed to load this machine's port: %v", err)
+	}
+	selfHost := self.Host
+
 	selfPort, err := strconv.ParseUint(selfPortStr, 10, 32)
 	if err != nil {
-		log.Fatalf("failed to parse this machine's port %q: %v", selfPortStr, err)
+		logging.Fatal("failed to parse this machine's port %q: %v", selfPortStr, err)
 	}
-
-	isIntroducer := machineID == introducerID
-
-	selfNodeID := &pb.NodeID{
-		Ip:              selfHost,
-		Port:            uint32(selfPort),
-		JoinedTimestamp: uint64(time.Now().UnixMilli()),
-	}
-
-	membershipServer := server.NewMembershipServer(selfNodeID, isIntroducer)
+	isIntroducer := self.IsIntroducer()
+	introducerAddr := net.JoinHostPort(introducer.Host, introducerPort)
+	membershipServer := server.NewMembershipServer(selfHost, uint32(selfPort), isIntroducer, introducerAddr)
 
 	lis, err := net.Listen("tcp", ":"+selfPortStr)
 	if err != nil {
-		log.Fatalf("failed to listen on port %s: %v", selfPortStr, err)
+		logging.Fatal("failed to listen on port %s: %v", selfPortStr, err)
 	}
 
 	grpcServer := grpc.NewServer()
 	pb.RegisterMembershipServiceServer(grpcServer, membershipServer)
 
 	go func() {
-		log.Printf("membership service for %s listening on %s", machineID, self.Address)
+		logging.LogSystem(logging.Info, "membership service for %s listening on %s:%s", self.ID, selfHost, selfPortStr)
 		if err := grpcServer.Serve(lis); err != nil {
-			log.Fatalf("membership service stopped serving: %v", err)
+			logging.Fatal("membership service stopped serving: %v", err)
 		}
 	}()
 
-	if !isIntroducer {
-		log.Printf("sending join request to introducer %s at %s", introducerID, introducer.Address)
-		resp, err := client.SendJoinRequest(introducer.Address, selfNodeID)
-		if err != nil {
-			log.Fatalf("failed to join via introducer: %v", err)
-		}
-		membershipServer.AddMembersFromIntroducer(resp.GetMembers())
-		log.Printf("joined group via introducer; received %d known members", len(resp.GetMembers()))
-	}
+	// A failed join is logged inside JoinGroup; the node stays up unjoined (D24).
+	_ = membershipServer.JoinGroup()
 
 	membershipServer.StartBackgroundLoops(context.Background())
 

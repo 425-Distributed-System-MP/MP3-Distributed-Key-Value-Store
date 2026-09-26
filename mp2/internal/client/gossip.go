@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/api/pb"
+	"MP2-Distributed-Group-Membership/mp2/api/pb"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"

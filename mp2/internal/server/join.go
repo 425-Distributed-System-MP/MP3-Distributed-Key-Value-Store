@@ -2,10 +2,11 @@ package server
 
 import (
 	"context"
-	"log"
 	"time"
 
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/api/pb"
+	"MP2-Distributed-Group-Membership/mp2/api/pb"
+	"MP2-Distributed-Group-Membership/mp2/internal/logging"
+	"MP2-Distributed-Group-Membership/mp2/internal/membership"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -13,24 +14,21 @@ import (
 
 func (s *MembershipServer) Join(ctx context.Context, req *pb.JoinRequest) (*pb.JoinResponse, error) {
 	newNode := req.GetNodeId()
-	log.Printf("[join] received join request from %s", nodeKey(newNode))
+	logging.LogSystem(logging.Info, "received join request from %s", membership.ToNodeKey(newNode))
 
 	if !s.isIntroducer {
-		log.Printf("[join] rejecting join request from %s: this machine is not the introducer", nodeKey(newNode))
+		logging.LogSystem(logging.Error, "rejecting join request from %s: this machine is not the introducer", membership.ToNodeKey(newNode))
 		return nil, status.Error(codes.FailedPrecondition, "this machine is not the introducer")
 	}
 
 	s.mu.Lock()
-	s.members[nodeKey(newNode)] = &pb.MemberEntry{
-		NodeId: newNode,
-		Status: pb.MemberStatus_MEMBER_STATUS_ALIVE,
-	}
-	s.lastHeartbeatTime[nodeKey(newNode)] = time.Now()
+	s.members[membership.ToNodeKey(newNode)] = membership.CloneMemberEntry(membership.NewMemberEntry(newNode))
+	s.lastHeartbeatTime[membership.ToNodeKey(newNode)] = time.Now()
 	s.mu.Unlock()
 
 	entries := s.Members()
 
-	log.Printf("[join] added %s to membership list (%d members total)", nodeKey(newNode), len(entries))
+	logging.DetectedEvent(logging.Join, newNode).Log()
 
 	return &pb.JoinResponse{Members: entries}, nil
 }

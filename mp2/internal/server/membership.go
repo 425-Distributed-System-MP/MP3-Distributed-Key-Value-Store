@@ -1,108 +1,183 @@
 package server
 
 import (
-	"fmt"
-	"log"
 	"sync"
 	"time"
 
-	"github.com/425-Distributed-System-MP/MP2-Distributed-Group-Membership/api/pb"
+	"MP2-Distributed-Group-Membership/mp2/api/pb"
+	"MP2-Distributed-Group-Membership/mp2/internal/client"
+	"MP2-Distributed-Group-Membership/mp2/internal/logging"
+	"MP2-Distributed-Group-Membership/mp2/internal/membership"
 )
 
 type MembershipServer struct {
 	pb.UnimplementedMembershipServiceServer
 
-	mu           sync.Mutex
+	mu           sync.RWMutex
 	selfID       *pb.NodeID
 	isIntroducer bool
-	members      map[string]*pb.MemberEntry
+	// introducerAddr is the host:port JoinGroup sends join requests to
+	introducerAddr string
+	members        map[membership.NodeKey]*pb.MemberEntry
+	mode           membership.GossipMode
 
 	// lastHeartbeatTime records, in local wall-clock time, the last time each
 	// member's entry was seen to advance
-	lastHeartbeatTime map[string]time.Time
+	lastHeartbeatTime map[membership.NodeKey]time.Time
 
-	// failedAt records when a member was first marked FAILED
-	failedAt map[string]time.Time
+	// failedAt records when a member was first marked FAILED/LEFT
+	failedAt map[membership.NodeKey]time.Time
 
 	// peerCursor is the index of the next peer to pick in round-robin peer selection
 	peerCursor int
 }
 
-// NewMembershipServer creates a membership server seeded with just the local
-// node, and records whether this machine is the introducer.
-func NewMembershipServer(selfID *pb.NodeID, isIntroducer bool) *MembershipServer {
+// NewMembershipServer creates a membership server and records whether this
+// machine is the introducer and where to reach it. Only the introducer starts
+// with itself in the list; other nodes get their entry from the introducer.
+func NewMembershipServer(host string, port uint32, isIntroducer bool, introducerAddr string) *MembershipServer {
+	selfID := membership.NewNodeId(host, port)
 	s := &MembershipServer{
 		selfID:            selfID,
 		isIntroducer:      isIntroducer,
-		members:           make(map[string]*pb.MemberEntry),
-		lastHeartbeatTime: make(map[string]time.Time),
-		failedAt:          make(map[string]time.Time),
+		introducerAddr:    introducerAddr,
+		members:           make(map[membership.NodeKey]*pb.MemberEntry),
+		lastHeartbeatTime: make(map[membership.NodeKey]time.Time),
+		failedAt:          make(map[membership.NodeKey]time.Time),
 	}
 
-	s.members[nodeKey(selfID)] = &pb.MemberEntry{
-		NodeId: selfID,
-		Status: pb.MemberStatus_MEMBER_STATUS_ALIVE,
-	}
-	s.lastHeartbeatTime[nodeKey(selfID)] = time.Now()
+	s.seedSelfLocked()
 
 	if isIntroducer {
-		log.Printf("[introducer] this machine (%s) is the introducer; listening for join requests", nodeKey(selfID))
+		logging.LogSystem(logging.Info, "this machine (%s) is the introducer; listening for join requests", membership.ToNodeKey(selfID))
 	}
 
 	return s
 }
 
+// SelfID returns this node's current ID.
+func (s *MembershipServer) SelfID() *pb.NodeID {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.selfID
+}
+
+// Refresh the group information and send a new join request
+func (s *MembershipServer) ReJoin() {
+	oldId := s.SelfID()
+	s.mu.Lock()
+	s.selfID = membership.NewNodeId(oldId.Ip, oldId.Port)
+	s.members = make(map[membership.NodeKey]*pb.MemberEntry)
+	s.lastHeartbeatTime = make(map[membership.NodeKey]time.Time)
+	s.failedAt = make(map[membership.NodeKey]time.Time)
+	s.peerCursor = 0
+	s.seedSelfLocked()
+	s.mu.Unlock()
+
+	s.JoinGroup()
+}
+
+// seedSelfLocked adds this node's own ALIVE entry and heartbeat time on the
+// introducer, which acknowledges itself. Other nodes get both from the
+// introducer's Join response. The caller must hold s.mu.
+func (s *MembershipServer) seedSelfLocked() {
+	if !s.isIntroducer {
+		return
+	}
+	selfKey := membership.ToNodeKey(s.selfID)
+	s.members[selfKey] = membership.NewMemberEntry(s.selfID)
+	s.lastHeartbeatTime[selfKey] = time.Now()
+}
+
 // AddMembersFromIntroducer adds the membership list a newcomer received from
-// the introducer's Join response into the local list.
+// the introducer's Join response into the local list, including the
+// introducer's entry for this node.
 func (s *MembershipServer) AddMembersFromIntroducer(entries []*pb.MemberEntry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	now := time.Now()
-	selfKey := nodeKey(s.selfID)
 	for _, e := range entries {
-		key := nodeKey(e.GetNodeId())
-		if key == selfKey {
-			continue
-		}
-		s.members[key] = e
+		key := membership.ToNodeKey(e.GetNodeId())
+		s.members[key] = membership.CloneMemberEntry(e)
 		s.lastHeartbeatTime[key] = now
 	}
 }
 
-// nodeKey identifies one run of a node. It includes the join timestamp so a
-// node that leaves and restarts on the same address is a new member, rather
-// than colliding with its old FAILED entry and its higher heartbeat counter.
-func nodeKey(id *pb.NodeID) string {
-	return fmt.Sprintf("%s:%d:%d", id.GetIp(), id.GetPort(), id.GetJoinedTimestamp())
-}
-
-// nodeAddr is the host:port a node can be dialed at.
-func nodeAddr(id *pb.NodeID) string {
-	return fmt.Sprintf("%s:%d", id.GetIp(), id.GetPort())
-}
-
-// Members returns a snapshot of the current membership list.
-func (s *MembershipServer) Members() []*pb.MemberEntry {
+// Add stores a copy of entry, replacing any entry with the same key.
+func (s *MembershipServer) Add(entry *pb.MemberEntry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.members[membership.ToNodeKey(entry.GetNodeId())] = membership.CloneMemberEntry(entry)
+}
+
+// Remove deletes the entry with the same key as entry.
+func (s *MembershipServer) Remove(entry *pb.MemberEntry) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.members, membership.ToNodeKey(entry.GetNodeId()))
+}
+
+// Members returns a snapshot (copies) of the current membership list.
+func (s *MembershipServer) Members() []*pb.MemberEntry {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 
 	entries := make([]*pb.MemberEntry, 0, len(s.members))
 	for _, m := range s.members {
-		entries = append(entries, m)
+		entries = append(entries, membership.CloneMemberEntry(m))
 	}
 	return entries
 }
 
+// AliveMembers returns a snapshot (copies) of the active members: ALIVE or SUSPECTED.
 func (s *MembershipServer) AliveMembers() []*pb.MemberEntry {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
 
 	entries := make([]*pb.MemberEntry, 0, len(s.members))
 	for _, m := range s.members {
-		if m.GetStatus() == pb.MemberStatus_MEMBER_STATUS_ALIVE {
-			entries = append(entries, m)
+		if isActive(m) {
+			entries = append(entries, membership.CloneMemberEntry(m))
 		}
 	}
 	return entries
+}
+
+// MemberCount returns the number of active members.
+func (s *MembershipServer) MemberCount() int {
+	return len(s.AliveMembers())
+}
+
+func isActive(m *pb.MemberEntry) bool {
+	status := m.GetStatus()
+	return status == pb.MemberStatus_MEMBER_STATUS_ALIVE || status == pb.MemberStatus_MEMBER_STATUS_SUSPECTED
+}
+
+// JoinGroup asks the introducer to add this node and merges the membership
+// list it sends back. The introducer itself has no one to join, so it returns
+// immediately. On failure the node stays up, unjoined.
+func (s *MembershipServer) JoinGroup() error {
+	if s.isIntroducer {
+		return nil
+	}
+
+	logging.LogSystem(logging.Info, "sending join request to introducer at %s", s.introducerAddr)
+	resp, err := client.SendJoinRequest(s.introducerAddr, s.SelfID())
+	if err != nil {
+		logging.LogSystem(logging.Error, "failed to join via introducer: %v; staying up unjoined", err)
+		return err
+	}
+	s.AddMembersFromIntroducer(resp.GetMembers())
+
+	// The introducer's own entry in its reply identifies who acknowledged us.
+	var introducerID *pb.NodeID
+	for _, e := range resp.GetMembers() {
+		if membership.NodeAddr(e.GetNodeId()) == s.introducerAddr {
+			introducerID = e.GetNodeId()
+			break
+		}
+	}
+	logging.InformedEvent(logging.Join, introducerID, s.SelfID()).Log()
+	return nil
 }

@@ -6,11 +6,10 @@ import (
 	"os"
 )
 
-// Machine is one entry in configs/machines.json: a machine ID and the
-// host:port address it listens on.
+// Machine is one entry in config/machines.json: a machine ID and its host.
 type Machine struct {
-	ID      string `json:"id"`
-	Address string `json:"address"`
+	ID   string `json:"id"`
+	Host string `json:"host"`
 }
 
 // LoadMachines reads the full list of known machines from a machines.json file.
@@ -29,11 +28,11 @@ func LoadMachines(path string) ([]Machine, error) {
 }
 
 // FindByID returns the machine entry with the given ID, if present.
-func FindByID(machines []Machine, id string) (Machine, bool) {
+func FindByID(machines []Machine, id string) (*Machine, bool) {
 	for _, m := range machines {
 		if m.ID == id {
-			return m, true
+			return &m, true
 		}
 	}
-	return Machine{}, false
+	return &Machine{}, false
 }
