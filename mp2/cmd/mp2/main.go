@@ -82,5 +82,8 @@ func main() {
 
 	membershipServer.StartBackgroundLoops(context.Background())
 
+	// The CLI ends on :q or end of input; the node keeps running until killed (D30).
+	go startCLI(membershipServer)
+
 	select {}
 }

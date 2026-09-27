@@ -6,36 +6,31 @@ else
     for arg in "$@"; do vms+=("$arg"); done
 fi
 
-echo "Stopping MP1 on: ${vms[*]}"
+echo "Stopping mp2-node on: ${vms[*]}"
 echo
 
 for i in "${vms[@]}"; do
     vm="vm$i"
     echo "$vm:"
 
-    SERVER_PID=$(ssh -n -o StrictHostKeyChecking=accept-new "$vm" "pgrep -u \"\$(whoami)\" mp1-server")
-    CLIENT_PID=$(ssh -n -o StrictHostKeyChecking=accept-new "$vm" "pgrep -u \"\$(whoami)\" mp1-client")
+    NODE_PID=$(ssh -n -o StrictHostKeyChecking=accept-new "$vm" "pgrep -u \"\$(whoami)\" -x mp2-node")
 
-    if [ -z "$SERVER_PID" ]; then
-        echo "PID: (No server running)"
+    if [ -z "$NODE_PID" ]; then
+        echo "PID: (No mp2-node running)"
     else
-        if ssh -n "$vm" "kill -9 \"$SERVER_PID\""; then
-            echo "Server PID: ${SERVER_PID} (Stopped)"
+        if ssh -n "$vm" "kill \"$NODE_PID\""; then
+            echo "mp2-node PID: ${NODE_PID} (Stopped)"
         else
-            echo "Failed to stop server process ${SERVER_PID}"
+            echo "Failed to stop mp2-node process ${NODE_PID}"
         fi
     fi
 
-    if [ -z "$CLIENT_PID" ]; then
-        echo "PID: (No client running)"
+    if ssh -n "$vm" "tmux kill-session -t mp2 2>/dev/null"; then
+        echo "tmux session mp2 (Closed)"
     else
-        if ssh -n "$vm" "kill "$CLIENT_PID""; then
-            echo "Client PID: ${CLIENT_PID} (Stopped)"
-        else
-            echo "Failed to stop client process ${CLIENT_PID}"
-        fi
+        echo "tmux session mp2 (none)"
     fi
     echo
 done
 
-echo "Stopped MP1 on ${vms[*]}"
+echo "Stopped mp2-node on ${vms[*]}"
