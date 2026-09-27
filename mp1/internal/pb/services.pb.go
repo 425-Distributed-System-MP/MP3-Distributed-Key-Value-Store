@@ -24,24 +24,19 @@ var File_services_proto protoreflect.FileDescriptor
 
 const file_services_proto_rawDesc = "" +
 	"\n" +
-	"\x0eservices.proto\x12\bservices\x1a\vtypes.proto2\x8e\x01\n" +
-	"\x0fLogQueryService\x12A\n" +
-	"\fGetHeartbeat\x12\x17.types.HeartbeatRequest\x1a\x18.types.HeartbeatResponse\x128\n" +
+	"\x0eservices.proto\x12\bservices\x1a\vtypes.proto2K\n" +
+	"\x0fLogQueryService\x128\n" +
 	"\tGetSearch\x12\x14.types.SearchRequest\x1a\x15.types.SearchResponseB\x05Z\x03/pbb\x06proto3"
 
 var file_services_proto_goTypes = []any{
-	(*HeartbeatRequest)(nil),  // 0: types.HeartbeatRequest
-	(*SearchRequest)(nil),     // 1: types.SearchRequest
-	(*HeartbeatResponse)(nil), // 2: types.HeartbeatResponse
-	(*SearchResponse)(nil),    // 3: types.SearchResponse
+	(*SearchRequest)(nil),  // 0: types.SearchRequest
+	(*SearchResponse)(nil), // 1: types.SearchResponse
 }
 var file_services_proto_depIdxs = []int32{
-	0, // 0: services.LogQueryService.GetHeartbeat:input_type -> types.HeartbeatRequest
-	1, // 1: services.LogQueryService.GetSearch:input_type -> types.SearchRequest
-	2, // 2: services.LogQueryService.GetHeartbeat:output_type -> types.HeartbeatResponse
-	3, // 3: services.LogQueryService.GetSearch:output_type -> types.SearchResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
+	0, // 0: services.LogQueryService.GetSearch:input_type -> types.SearchRequest
+	1, // 1: services.LogQueryService.GetSearch:output_type -> types.SearchResponse
+	1, // [1:2] is the sub-list for method output_type
+	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name

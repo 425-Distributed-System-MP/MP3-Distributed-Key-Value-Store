@@ -31,11 +31,3 @@ message SearchResponse {
     RequestMetadata search_response_metadata = 1;
     SearchResult search_result = 2;
 }
-
-message HeartbeatRequest {
-    RequestMetadata heartbeat_request_metadata = 1;
-} 
-
-message HeartbeatResponse {
-    RequestMetadata heartbeat_response_metadata = 1;
-}

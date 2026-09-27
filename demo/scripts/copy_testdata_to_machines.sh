@@ -14,8 +14,8 @@ set -uo pipefail
 
 # ===================== Edit these to match your setup =====================
 NETID=""
-LOCAL_BASE="$HOME/Distributed-Log-Querier/testdata/logs"
-REMOTE_BASE="/home/${NETID}/Distributed-Log-Querier/testdata/logs"
+LOCAL_BASE="$HOME/MP2-Distributed-Group-Membership/mp1/testdata/logs"
+REMOTE_BASE="/home/${NETID}/MP2-Distributed-Group-Membership/mp1/testdata/logs"
 SELF_ID="01"
 # ============================================================================
 

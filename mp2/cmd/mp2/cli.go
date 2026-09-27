@@ -2,12 +2,15 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"slices"
 	"strings"
 
+	"MP2-Distributed-Group-Membership/mp1/querier"
 	"MP2-Distributed-Group-Membership/mp2/api/pb"
 	"MP2-Distributed-Group-Membership/mp2/internal/membership"
 	"MP2-Distributed-Group-Membership/mp2/internal/server"
@@ -47,6 +50,12 @@ func startCLI(node *server.MembershipServer) {
 			node.ReJoin()
 		case "leave":
 			node.InitiateLeave()
+		case "grep":
+			if len(params) < 2 || strings.TrimSpace(params[1]) == "" {
+				fmt.Println("Usage: grep <pattern>")
+				break
+			}
+			runGrep(node, scanner, params[1])
 		default:
 			fmt.Println("Not Implemented!")
 		}
@@ -64,6 +73,40 @@ func listMembers(node *server.MembershipServer) {
 		status := strings.TrimPrefix(m.GetStatus().String(), "MEMBER_STATUS_")
 		fmt.Printf("%d. %s %s hb=%d\n", idx, membership.ToNodeKey(m.GetNodeId()), status, m.GetHeartbeatCounter())
 	}
+}
+
+// runGrep prompts for flags, then queries this node's log and every other
+// active member's log through MP1's querier.
+func runGrep(node *server.MembershipServer, scanner *bufio.Scanner, pattern string) {
+	fmt.Println("Enter the flags to include in the search (Press Enter to continue):")
+	if !scanner.Scan() {
+		return
+	}
+	flags := strings.Fields(scanner.Text())
+
+	if err := querier.ValidateSearchParams(pattern, flags); err != nil {
+		fmt.Printf("Received invalid parameters, please try again: %v\n", err)
+		return
+	}
+
+	selfKey := membership.ToNodeKey(node.SelfID())
+	var targets []querier.Target
+	for _, m := range node.AliveMembers() {
+		key := membership.ToNodeKey(m.GetNodeId())
+		if key == selfKey {
+			continue
+		}
+		targets = append(targets, querier.Target{
+			Key:  string(key),
+			Addr: net.JoinHostPort(m.GetNodeId().GetIp(), querier.Port),
+		})
+	}
+
+	results := querier.Query(context.Background(), string(selfKey), targets, pattern, flags)
+	if results == nil {
+		return
+	}
+	querier.PrintResults(results)
 }
 
 func getUserCommand(scanner *bufio.Scanner, queue chan<- string) error {

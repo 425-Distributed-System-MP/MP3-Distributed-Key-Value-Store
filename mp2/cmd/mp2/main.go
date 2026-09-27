@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"MP2-Distributed-Group-Membership/config"
+	"MP2-Distributed-Group-Membership/mp1/querier"
 	"MP2-Distributed-Group-Membership/mp2/api/pb"
 	"MP2-Distributed-Group-Membership/mp2/internal/logging"
 	"MP2-Distributed-Group-Membership/mp2/internal/server"
@@ -76,6 +77,9 @@ func main() {
 			logging.Fatal("membership service stopped serving: %v", err)
 		}
 	}()
+
+	// MP1's log query service, on its own fixed port.
+	go querier.RunServer()
 
 	// A failed join is logged inside JoinGroup; the node stays up unjoined (D24).
 	_ = membershipServer.JoinGroup()

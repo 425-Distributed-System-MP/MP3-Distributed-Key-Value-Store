@@ -1,8 +1,8 @@
 package search
 
 import (
-	"Distributed-Log-Querier/internal/errors"
-	"Distributed-Log-Querier/internal/pb"
+	"MP2-Distributed-Group-Membership/mp1/internal/errors"
+	"MP2-Distributed-Group-Membership/mp1/internal/pb"
 	"fmt"
 	"log"
 	"os"

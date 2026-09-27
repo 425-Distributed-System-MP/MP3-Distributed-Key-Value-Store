@@ -19,16 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	LogQueryService_GetHeartbeat_FullMethodName = "/services.LogQueryService/GetHeartbeat"
-	LogQueryService_GetSearch_FullMethodName    = "/services.LogQueryService/GetSearch"
+	LogQueryService_GetSearch_FullMethodName = "/services.LogQueryService/GetSearch"
 )
 
 // LogQueryServiceClient is the client API for LogQueryService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type LogQueryServiceClient interface {
-	// Poll a single peer machine to check if they're alive and wait for a response
-	GetHeartbeat(ctx context.Context, in *HeartbeatRequest, opts ...grpc.CallOption) (*HeartbeatResponse, error)
 	// Send a single search request to a peer machine and wait for a response
 	GetSearch(ctx context.Context, in *SearchRequest, opts ...grpc.CallOption) (*SearchResponse, error)
 }
@@ -39,16 +36,6 @@ type logQueryServiceClient struct {
 
 func NewLogQueryServiceClient(cc grpc.ClientConnInterface) LogQueryServiceClient {
 	return &logQueryServiceClient{cc}
-}
-
-func (c *logQueryServiceClient) GetHeartbeat(ctx context.Context, in *HeartbeatRequest, opts ...grpc.CallOption) (*HeartbeatResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(HeartbeatResponse)
-	err := c.cc.Invoke(ctx, LogQueryService_GetHeartbeat_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 func (c *logQueryServiceClient) GetSearch(ctx context.Context, in *SearchRequest, opts ...grpc.CallOption) (*SearchResponse, error) {
@@ -65,8 +52,6 @@ func (c *logQueryServiceClient) GetSearch(ctx context.Context, in *SearchRequest
 // All implementations must embed UnimplementedLogQueryServiceServer
 // for forward compatibility.
 type LogQueryServiceServer interface {
-	// Poll a single peer machine to check if they're alive and wait for a response
-	GetHeartbeat(context.Context, *HeartbeatRequest) (*HeartbeatResponse, error)
 	// Send a single search request to a peer machine and wait for a response
 	GetSearch(context.Context, *SearchRequest) (*SearchResponse, error)
 	mustEmbedUnimplementedLogQueryServiceServer()
@@ -79,9 +64,6 @@ type LogQueryServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedLogQueryServiceServer struct{}
 
-func (UnimplementedLogQueryServiceServer) GetHeartbeat(context.Context, *HeartbeatRequest) (*HeartbeatResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetHeartbeat not implemented")
-}
 func (UnimplementedLogQueryServiceServer) GetSearch(context.Context, *SearchRequest) (*SearchResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSearch not implemented")
 }
@@ -104,24 +86,6 @@ func RegisterLogQueryServiceServer(s grpc.ServiceRegistrar, srv LogQueryServiceS
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&LogQueryService_ServiceDesc, srv)
-}
-
-func _LogQueryService_GetHeartbeat_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(HeartbeatRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(LogQueryServiceServer).GetHeartbeat(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: LogQueryService_GetHeartbeat_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(LogQueryServiceServer).GetHeartbeat(ctx, req.(*HeartbeatRequest))
-	}
-	return interceptor(ctx, in, info, handler)
 }
 
 func _LogQueryService_GetSearch_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -149,10 +113,6 @@ var LogQueryService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "services.LogQueryService",
 	HandlerType: (*LogQueryServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "GetHeartbeat",
-			Handler:    _LogQueryService_GetHeartbeat_Handler,
-		},
 		{
 			MethodName: "GetSearch",
 			Handler:    _LogQueryService_GetSearch_Handler,

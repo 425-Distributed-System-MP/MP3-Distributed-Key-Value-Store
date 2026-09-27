@@ -297,94 +297,6 @@ func (x *SearchResponse) GetSearchResult() *SearchResult {
 	return nil
 }
 
-type HeartbeatRequest struct {
-	state                    protoimpl.MessageState `protogen:"open.v1"`
-	HeartbeatRequestMetadata *RequestMetadata       `protobuf:"bytes,1,opt,name=heartbeat_request_metadata,json=heartbeatRequestMetadata,proto3" json:"heartbeat_request_metadata,omitempty"`
-	unknownFields            protoimpl.UnknownFields
-	sizeCache                protoimpl.SizeCache
-}
-
-func (x *HeartbeatRequest) Reset() {
-	*x = HeartbeatRequest{}
-	mi := &file_types_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HeartbeatRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HeartbeatRequest) ProtoMessage() {}
-
-func (x *HeartbeatRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_types_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HeartbeatRequest.ProtoReflect.Descriptor instead.
-func (*HeartbeatRequest) Descriptor() ([]byte, []int) {
-	return file_types_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *HeartbeatRequest) GetHeartbeatRequestMetadata() *RequestMetadata {
-	if x != nil {
-		return x.HeartbeatRequestMetadata
-	}
-	return nil
-}
-
-type HeartbeatResponse struct {
-	state                     protoimpl.MessageState `protogen:"open.v1"`
-	HeartbeatResponseMetadata *RequestMetadata       `protobuf:"bytes,1,opt,name=heartbeat_response_metadata,json=heartbeatResponseMetadata,proto3" json:"heartbeat_response_metadata,omitempty"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
-}
-
-func (x *HeartbeatResponse) Reset() {
-	*x = HeartbeatResponse{}
-	mi := &file_types_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *HeartbeatResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*HeartbeatResponse) ProtoMessage() {}
-
-func (x *HeartbeatResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_types_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use HeartbeatResponse.ProtoReflect.Descriptor instead.
-func (*HeartbeatResponse) Descriptor() ([]byte, []int) {
-	return file_types_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *HeartbeatResponse) GetHeartbeatResponseMetadata() *RequestMetadata {
-	if x != nil {
-		return x.HeartbeatResponseMetadata
-	}
-	return nil
-}
-
 var File_types_proto protoreflect.FileDescriptor
 
 const file_types_proto_rawDesc = "" +
@@ -407,11 +319,7 @@ const file_types_proto_rawDesc = "" +
 	"\x04logs\x18\x03 \x03(\tR\x04logs\"\x9c\x01\n" +
 	"\x0eSearchResponse\x12P\n" +
 	"\x18search_response_metadata\x18\x01 \x01(\v2\x16.types.RequestMetadataR\x16searchResponseMetadata\x128\n" +
-	"\rsearch_result\x18\x02 \x01(\v2\x13.types.SearchResultR\fsearchResult\"h\n" +
-	"\x10HeartbeatRequest\x12T\n" +
-	"\x1aheartbeat_request_metadata\x18\x01 \x01(\v2\x16.types.RequestMetadataR\x18heartbeatRequestMetadata\"k\n" +
-	"\x11HeartbeatResponse\x12V\n" +
-	"\x1bheartbeat_response_metadata\x18\x01 \x01(\v2\x16.types.RequestMetadataR\x19heartbeatResponseMetadataB\x05Z\x03/pbb\x06proto3"
+	"\rsearch_result\x18\x02 \x01(\v2\x13.types.SearchResultR\fsearchResultB\x05Z\x03/pbb\x06proto3"
 
 var (
 	file_types_proto_rawDescOnce sync.Once
@@ -425,28 +333,24 @@ func file_types_proto_rawDescGZIP() []byte {
 	return file_types_proto_rawDescData
 }
 
-var file_types_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_types_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_types_proto_goTypes = []any{
-	(*RequestMetadata)(nil),   // 0: types.RequestMetadata
-	(*SearchParams)(nil),      // 1: types.SearchParams
-	(*SearchRequest)(nil),     // 2: types.SearchRequest
-	(*SearchResult)(nil),      // 3: types.SearchResult
-	(*SearchResponse)(nil),    // 4: types.SearchResponse
-	(*HeartbeatRequest)(nil),  // 5: types.HeartbeatRequest
-	(*HeartbeatResponse)(nil), // 6: types.HeartbeatResponse
+	(*RequestMetadata)(nil), // 0: types.RequestMetadata
+	(*SearchParams)(nil),    // 1: types.SearchParams
+	(*SearchRequest)(nil),   // 2: types.SearchRequest
+	(*SearchResult)(nil),    // 3: types.SearchResult
+	(*SearchResponse)(nil),  // 4: types.SearchResponse
 }
 var file_types_proto_depIdxs = []int32{
 	1, // 0: types.SearchRequest.params:type_name -> types.SearchParams
 	0, // 1: types.SearchRequest.search_request_metadata:type_name -> types.RequestMetadata
 	0, // 2: types.SearchResponse.search_response_metadata:type_name -> types.RequestMetadata
 	3, // 3: types.SearchResponse.search_result:type_name -> types.SearchResult
-	0, // 4: types.HeartbeatRequest.heartbeat_request_metadata:type_name -> types.RequestMetadata
-	0, // 5: types.HeartbeatResponse.heartbeat_response_metadata:type_name -> types.RequestMetadata
-	6, // [6:6] is the sub-list for method output_type
-	6, // [6:6] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_types_proto_init() }
@@ -460,7 +364,7 @@ func file_types_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_proto_rawDesc), len(file_types_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
