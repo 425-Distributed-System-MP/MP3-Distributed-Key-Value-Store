@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"MP2-Distributed-Group-Membership/mp1/querier"
@@ -56,11 +57,27 @@ func startCLI(node *server.MembershipServer) {
 				break
 			}
 			runGrep(node, scanner, params[1])
+		case "set_drop_rate":
+			if len(params) < 2 || strings.TrimSpace(params[1]) == "" {
+				fmt.Println("Usage: set_drop_rate <0-100>")
+				break
+			}
+			set_drop_rate(node, params[1])
 		default:
 			fmt.Println("Not Implemented!")
 		}
 		fmt.Println()
 	}
+}
+
+// set_drop_rate sets the group-wide receiver drop rate (percent, 0-100)
+func set_drop_rate(node *server.MembershipServer, dropRate string) {
+	dropRateF, err := strconv.ParseFloat(strings.TrimSpace(dropRate), 32)
+	if err != nil || dropRateF < 0 || dropRateF > 100 {
+		fmt.Printf("Failed to set drop rate %q: expected a number from 0 to 100\n", dropRate)
+		return
+	}
+	node.SetDropRate(float32(dropRateF))
 }
 
 // listMembers prints the active members sorted by key, with status and heartbeat counter.

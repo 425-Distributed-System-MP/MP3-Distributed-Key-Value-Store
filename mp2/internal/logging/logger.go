@@ -29,6 +29,7 @@ const (
 	Incarnation LogOperation = "INCARNATION"
 	Error       LogOperation = "ERROR"
 	Info        LogOperation = "INFO"
+	DropRate    LogOperation = "DROP_RATE"
 )
 
 type OperationKind string

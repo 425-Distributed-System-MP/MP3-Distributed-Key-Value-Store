@@ -30,6 +30,9 @@ type MembershipServer struct {
 
 	// peerCursor is the index of the next peer to pick in round-robin peer selection
 	peerCursor int
+
+	// dropRate is the group-wide receiver drop rate (percent) and its version
+	dropRate *pb.DropRate
 }
 
 // NewMembershipServer creates a membership server and records whether this
@@ -44,6 +47,7 @@ func NewMembershipServer(host string, port uint32, isIntroducer bool, introducer
 		members:           make(map[membership.NodeKey]*pb.MemberEntry),
 		lastHeartbeatTime: make(map[membership.NodeKey]time.Time),
 		failedAt:          make(map[membership.NodeKey]time.Time),
+		dropRate:          &pb.DropRate{},
 	}
 
 	s.seedSelfLocked()
@@ -71,6 +75,7 @@ func (s *MembershipServer) ReJoin() {
 	s.lastHeartbeatTime = make(map[membership.NodeKey]time.Time)
 	s.failedAt = make(map[membership.NodeKey]time.Time)
 	s.peerCursor = 0
+	s.dropRate = &pb.DropRate{}
 	s.seedSelfLocked()
 	s.mu.Unlock()
 
@@ -89,18 +94,23 @@ func (s *MembershipServer) seedSelfLocked() {
 	s.lastHeartbeatTime[selfKey] = time.Now()
 }
 
-// AddMembersFromIntroducer adds the membership list a newcomer received from
+// AddInfoFromIntroducer adds the membership list a newcomer received from
 // the introducer's Join response into the local list, including the
 // introducer's entry for this node.
-func (s *MembershipServer) AddMembersFromIntroducer(entries []*pb.MemberEntry) {
+func (s *MembershipServer) AddInfoFromIntroducer(entries []*pb.MemberEntry, dropRate *pb.DropRate) {
 	s.mu.Lock()
-	defer s.mu.Unlock()
-
 	now := time.Now()
+	adopted := s.mergeDropRateLocked(dropRate)
+	current := cloneDropRate(s.dropRate)
 	for _, e := range entries {
 		key := membership.ToNodeKey(e.GetNodeId())
 		s.members[key] = membership.CloneMemberEntry(e)
 		s.lastHeartbeatTime[key] = now
+	}
+	s.mu.Unlock()
+
+	if adopted {
+		logging.LogSystem(logging.DropRate, "adopted %.1f%% (version %d) from the introducer", current.GetRate(), current.GetVersion())
 	}
 }
 
@@ -168,7 +178,7 @@ func (s *MembershipServer) JoinGroup() error {
 		logging.LogSystem(logging.Error, "failed to join via introducer: %v; staying up unjoined", err)
 		return err
 	}
-	s.AddMembersFromIntroducer(resp.GetMembers())
+	s.AddInfoFromIntroducer(resp.GetMembers(), resp.GetDropRate())
 
 	// The introducer's own entry in its reply identifies who acknowledged us.
 	var introducerID *pb.NodeID

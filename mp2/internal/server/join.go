@@ -30,5 +30,5 @@ func (s *MembershipServer) Join(ctx context.Context, req *pb.JoinRequest) (*pb.J
 
 	logging.DetectedEvent(logging.Join, newNode).Log()
 
-	return &pb.JoinResponse{Members: entries}, nil
+	return &pb.JoinResponse{Members: entries, DropRate: s.currentDropRate()}, nil
 }

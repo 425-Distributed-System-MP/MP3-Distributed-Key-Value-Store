@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"math/rand/v2"
 	"time"
 
 	"MP2-Distributed-Group-Membership/mp2/api/pb"
@@ -81,12 +82,29 @@ func (s *MembershipServer) prepareGossipLocked() ([]string, *pb.GossipMessage) {
 	for _, key := range s.nextPeersRoundRobin(alive) {
 		addrs = append(addrs, membership.NodeAddr(s.members[key].GetNodeId()))
 	}
-	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot}
+	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot, DropRate: cloneDropRate(s.dropRate)}
 }
 
-// Gossip handles an incoming push from a peer
+// Gossip handles an incoming push from a peer. The drop rate it carries is
+// merged before the drop decision, so rate changes reach every node even at
+// high drop rates; the membership entries are then dropped with that rate.
 func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*pb.EmptyMessage, error) {
-	s.Merge(req.GetSenderNodeId(), req.GetMemberEntries())
+	senderId := req.GetSenderNodeId()
+
+	s.mu.Lock()
+	adopted := s.mergeDropRateLocked(req.GetDropRate())
+	current := cloneDropRate(s.dropRate)
+	s.mu.Unlock()
+
+	if adopted {
+		logging.LogSystem(logging.DropRate, "adopted %.1f%% (version %d) from %s", current.GetRate(), current.GetVersion(), membership.ToNodeKey(senderId))
+	}
+
+	if rand.Float32() < current.GetRate()/100 {
+		logging.DetectedEvent(logging.Msg_Drop, senderId).Log()
+		return &pb.EmptyMessage{}, nil
+	}
+	s.Merge(senderId, req.GetMemberEntries())
 	return &pb.EmptyMessage{}, nil
 }
 

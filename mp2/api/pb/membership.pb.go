@@ -204,6 +204,60 @@ func (x *MemberEntry) GetIncarnation() uint32 {
 	return 0
 }
 
+// DropRate is the group-wide receiver drop rate (percent) and its version.
+// A node sets version = its current version + 1 when the rate is changed.
+type DropRate struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Rate          float32                `protobuf:"fixed32,1,opt,name=rate,proto3" json:"rate,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DropRate) Reset() {
+	*x = DropRate{}
+	mi := &file_membership_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DropRate) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DropRate) ProtoMessage() {}
+
+func (x *DropRate) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DropRate.ProtoReflect.Descriptor instead.
+func (*DropRate) Descriptor() ([]byte, []int) {
+	return file_membership_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *DropRate) GetRate() float32 {
+	if x != nil {
+		return x.Rate
+	}
+	return 0
+}
+
+func (x *DropRate) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
 type JoinRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NodeId        *NodeID                `protobuf:"bytes,1,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
@@ -213,7 +267,7 @@ type JoinRequest struct {
 
 func (x *JoinRequest) Reset() {
 	*x = JoinRequest{}
-	mi := &file_membership_proto_msgTypes[2]
+	mi := &file_membership_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -225,7 +279,7 @@ func (x *JoinRequest) String() string {
 func (*JoinRequest) ProtoMessage() {}
 
 func (x *JoinRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[2]
+	mi := &file_membership_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -238,7 +292,7 @@ func (x *JoinRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinRequest.ProtoReflect.Descriptor instead.
 func (*JoinRequest) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{2}
+	return file_membership_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *JoinRequest) GetNodeId() *NodeID {
@@ -251,13 +305,14 @@ func (x *JoinRequest) GetNodeId() *NodeID {
 type JoinResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Members       []*MemberEntry         `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	DropRate      *DropRate              `protobuf:"bytes,2,opt,name=drop_rate,json=dropRate,proto3" json:"drop_rate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *JoinResponse) Reset() {
 	*x = JoinResponse{}
-	mi := &file_membership_proto_msgTypes[3]
+	mi := &file_membership_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -269,7 +324,7 @@ func (x *JoinResponse) String() string {
 func (*JoinResponse) ProtoMessage() {}
 
 func (x *JoinResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[3]
+	mi := &file_membership_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -282,7 +337,7 @@ func (x *JoinResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinResponse.ProtoReflect.Descriptor instead.
 func (*JoinResponse) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{3}
+	return file_membership_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *JoinResponse) GetMembers() []*MemberEntry {
@@ -292,17 +347,25 @@ func (x *JoinResponse) GetMembers() []*MemberEntry {
 	return nil
 }
 
+func (x *JoinResponse) GetDropRate() *DropRate {
+	if x != nil {
+		return x.DropRate
+	}
+	return nil
+}
+
 type GossipMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	SenderNodeId  *NodeID                `protobuf:"bytes,1,opt,name=sender_node_id,json=senderNodeId,proto3" json:"sender_node_id,omitempty"`
 	MemberEntries []*MemberEntry         `protobuf:"bytes,2,rep,name=member_entries,json=memberEntries,proto3" json:"member_entries,omitempty"`
+	DropRate      *DropRate              `protobuf:"bytes,3,opt,name=drop_rate,json=dropRate,proto3" json:"drop_rate,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GossipMessage) Reset() {
 	*x = GossipMessage{}
-	mi := &file_membership_proto_msgTypes[4]
+	mi := &file_membership_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -314,7 +377,7 @@ func (x *GossipMessage) String() string {
 func (*GossipMessage) ProtoMessage() {}
 
 func (x *GossipMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[4]
+	mi := &file_membership_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -327,7 +390,7 @@ func (x *GossipMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GossipMessage.ProtoReflect.Descriptor instead.
 func (*GossipMessage) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{4}
+	return file_membership_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *GossipMessage) GetSenderNodeId() *NodeID {
@@ -344,6 +407,13 @@ func (x *GossipMessage) GetMemberEntries() []*MemberEntry {
 	return nil
 }
 
+func (x *GossipMessage) GetDropRate() *DropRate {
+	if x != nil {
+		return x.DropRate
+	}
+	return nil
+}
+
 type EmptyMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -352,7 +422,7 @@ type EmptyMessage struct {
 
 func (x *EmptyMessage) Reset() {
 	*x = EmptyMessage{}
-	mi := &file_membership_proto_msgTypes[5]
+	mi := &file_membership_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -364,7 +434,7 @@ func (x *EmptyMessage) String() string {
 func (*EmptyMessage) ProtoMessage() {}
 
 func (x *EmptyMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[5]
+	mi := &file_membership_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -377,7 +447,7 @@ func (x *EmptyMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmptyMessage.ProtoReflect.Descriptor instead.
 func (*EmptyMessage) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{5}
+	return file_membership_proto_rawDescGZIP(), []int{6}
 }
 
 var File_membership_proto protoreflect.FileDescriptor
@@ -394,16 +464,21 @@ const file_membership_proto_rawDesc = "" +
 	".pb.NodeIDR\x06nodeId\x12(\n" +
 	"\x06status\x18\x02 \x01(\x0e2\x10.pb.MemberStatusR\x06status\x12+\n" +
 	"\x11heartbeat_counter\x18\x03 \x01(\rR\x10heartbeatCounter\x12 \n" +
-	"\vincarnation\x18\x04 \x01(\rR\vincarnation\"2\n" +
+	"\vincarnation\x18\x04 \x01(\rR\vincarnation\"8\n" +
+	"\bDropRate\x12\x12\n" +
+	"\x04rate\x18\x01 \x01(\x02R\x04rate\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\"2\n" +
 	"\vJoinRequest\x12#\n" +
 	"\anode_id\x18\x01 \x01(\v2\n" +
-	".pb.NodeIDR\x06nodeId\"9\n" +
+	".pb.NodeIDR\x06nodeId\"d\n" +
 	"\fJoinResponse\x12)\n" +
-	"\amembers\x18\x01 \x03(\v2\x0f.pb.MemberEntryR\amembers\"y\n" +
+	"\amembers\x18\x01 \x03(\v2\x0f.pb.MemberEntryR\amembers\x12)\n" +
+	"\tdrop_rate\x18\x02 \x01(\v2\f.pb.DropRateR\bdropRate\"\xa4\x01\n" +
 	"\rGossipMessage\x120\n" +
 	"\x0esender_node_id\x18\x01 \x01(\v2\n" +
 	".pb.NodeIDR\fsenderNodeId\x126\n" +
-	"\x0emember_entries\x18\x02 \x03(\v2\x0f.pb.MemberEntryR\rmemberEntries\"\x0e\n" +
+	"\x0emember_entries\x18\x02 \x03(\v2\x0f.pb.MemberEntryR\rmemberEntries\x12)\n" +
+	"\tdrop_rate\x18\x03 \x01(\v2\f.pb.DropRateR\bdropRate\"\x0e\n" +
 	"\fEmptyMessage*\x95\x01\n" +
 	"\fMemberStatus\x12\x1d\n" +
 	"\x19MEMBER_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
@@ -428,32 +503,35 @@ func file_membership_proto_rawDescGZIP() []byte {
 }
 
 var file_membership_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_membership_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_membership_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_membership_proto_goTypes = []any{
 	(MemberStatus)(0),     // 0: pb.MemberStatus
 	(*NodeID)(nil),        // 1: pb.NodeID
 	(*MemberEntry)(nil),   // 2: pb.MemberEntry
-	(*JoinRequest)(nil),   // 3: pb.JoinRequest
-	(*JoinResponse)(nil),  // 4: pb.JoinResponse
-	(*GossipMessage)(nil), // 5: pb.GossipMessage
-	(*EmptyMessage)(nil),  // 6: pb.EmptyMessage
+	(*DropRate)(nil),      // 3: pb.DropRate
+	(*JoinRequest)(nil),   // 4: pb.JoinRequest
+	(*JoinResponse)(nil),  // 5: pb.JoinResponse
+	(*GossipMessage)(nil), // 6: pb.GossipMessage
+	(*EmptyMessage)(nil),  // 7: pb.EmptyMessage
 }
 var file_membership_proto_depIdxs = []int32{
-	1, // 0: pb.MemberEntry.node_id:type_name -> pb.NodeID
-	0, // 1: pb.MemberEntry.status:type_name -> pb.MemberStatus
-	1, // 2: pb.JoinRequest.node_id:type_name -> pb.NodeID
-	2, // 3: pb.JoinResponse.members:type_name -> pb.MemberEntry
-	1, // 4: pb.GossipMessage.sender_node_id:type_name -> pb.NodeID
-	2, // 5: pb.GossipMessage.member_entries:type_name -> pb.MemberEntry
-	3, // 6: pb.MembershipService.Join:input_type -> pb.JoinRequest
-	5, // 7: pb.MembershipService.Gossip:input_type -> pb.GossipMessage
-	4, // 8: pb.MembershipService.Join:output_type -> pb.JoinResponse
-	6, // 9: pb.MembershipService.Gossip:output_type -> pb.EmptyMessage
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	1,  // 0: pb.MemberEntry.node_id:type_name -> pb.NodeID
+	0,  // 1: pb.MemberEntry.status:type_name -> pb.MemberStatus
+	1,  // 2: pb.JoinRequest.node_id:type_name -> pb.NodeID
+	2,  // 3: pb.JoinResponse.members:type_name -> pb.MemberEntry
+	3,  // 4: pb.JoinResponse.drop_rate:type_name -> pb.DropRate
+	1,  // 5: pb.GossipMessage.sender_node_id:type_name -> pb.NodeID
+	2,  // 6: pb.GossipMessage.member_entries:type_name -> pb.MemberEntry
+	3,  // 7: pb.GossipMessage.drop_rate:type_name -> pb.DropRate
+	4,  // 8: pb.MembershipService.Join:input_type -> pb.JoinRequest
+	6,  // 9: pb.MembershipService.Gossip:input_type -> pb.GossipMessage
+	5,  // 10: pb.MembershipService.Join:output_type -> pb.JoinResponse
+	7,  // 11: pb.MembershipService.Gossip:output_type -> pb.EmptyMessage
+	10, // [10:12] is the sub-list for method output_type
+	8,  // [8:10] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_membership_proto_init() }
@@ -467,7 +545,7 @@ func file_membership_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_membership_proto_rawDesc), len(file_membership_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   6,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

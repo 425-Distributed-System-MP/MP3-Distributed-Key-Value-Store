@@ -19,7 +19,7 @@ func (s *MembershipServer) InitiateLeave() {
 	}
 	peers, _ := s.prepareGossipLocked()
 	selfID := s.selfID
-	msg := &pb.GossipMessage{SenderNodeId: selfID}
+	msg := &pb.GossipMessage{SenderNodeId: selfID, DropRate: s.dropRate}
 	if ok {
 		msg.MemberEntries = []*pb.MemberEntry{membership.CloneMemberEntry(self)}
 	}

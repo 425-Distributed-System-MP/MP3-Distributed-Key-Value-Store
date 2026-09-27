@@ -25,17 +25,24 @@ message MemberEntry {
   uint32 incarnation = 4;
 }
 
+message DropRate {
+  float rate = 1;
+  uint64 version = 2;
+}
+
 message JoinRequest {
   NodeID node_id = 1;
 }
 
 message JoinResponse {
   repeated MemberEntry members = 1;
+  DropRate drop_rate = 2;
 }
 
 message GossipMessage {
   NodeID sender_node_id = 1;
   repeated MemberEntry member_entries = 2;
+  DropRate drop_rate = 3;
 }
 
 message EmptyMessage {
