@@ -8,9 +8,9 @@ import (
 
 	"MP2-Distributed-Group-Membership/config"
 	"MP2-Distributed-Group-Membership/mp1/querier"
-	"MP2-Distributed-Group-Membership/mp2/api/pb"
-	"MP2-Distributed-Group-Membership/mp2/internal/logging"
-	"MP2-Distributed-Group-Membership/mp2/internal/server"
+	"MP2-Distributed-Group-Membership/api/pb"
+	"MP2-Distributed-Group-Membership/internal/logging"
+	"MP2-Distributed-Group-Membership/internal/server"
 
 	"google.golang.org/grpc"
 )
