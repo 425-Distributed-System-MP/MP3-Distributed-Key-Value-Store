@@ -57,6 +57,16 @@ func startCLI(node *server.MembershipServer) {
 				break
 			}
 			runGrep(node, scanner, params[1])
+		case "display_suspects":
+			displaySuspects(node)
+		case "switch":
+			if len(params) < 2 {
+				fmt.Println("Usage: switch {suspect, nosuspect}")
+				break
+			}
+			switchProtocol(node, params[1])
+		case "display_protocol":
+			displayProtocol(node)
 		case "set_drop_rate":
 			if len(params) < 2 || strings.TrimSpace(params[1]) == "" {
 				fmt.Println("Usage: set_drop_rate <0-100>")
@@ -80,7 +90,43 @@ func set_drop_rate(node *server.MembershipServer, dropRate string) {
 	node.SetDropRate(float32(dropRateF))
 }
 
-// listMembers prints the active members sorted by key, with status and heartbeat counter.
+// displaySuspects prints every process this node ever suspected, with the
+// time since launch at which it did.
+func displaySuspects(node *server.MembershipServer) {
+	suspects := node.SuspectHistory()
+	if len(suspects) == 0 {
+		fmt.Println("No processes suspected")
+		return
+	}
+	for idx, r := range suspects {
+		fmt.Printf("%d. %s suspected at +%.3fs\n", idx, r.Node, r.Since.Seconds())
+	}
+}
+
+// switchProtocol turns suspicion on or off for the whole group.
+func switchProtocol(node *server.MembershipServer, arg string) {
+	switch strings.TrimSpace(arg) {
+	case "suspect":
+		node.SetSuspicion(true)
+	case "nosuspect":
+		node.SetSuspicion(false)
+	default:
+		fmt.Println("Usage: switch {suspect, nosuspect}")
+		return
+	}
+	displayProtocol(node)
+}
+
+// displayProtocol prints whether suspicion is enabled.
+func displayProtocol(node *server.MembershipServer) {
+	if node.SuspicionEnabled() {
+		fmt.Println("Gossip+S: suspicion enabled")
+	} else {
+		fmt.Println("Gossip: suspicion disabled")
+	}
+}
+
+// listMembers prints the active members sorted by key, with status, heartbeat counter and incarnation.
 func listMembers(node *server.MembershipServer) {
 	members := node.AliveMembers()
 	slices.SortFunc(members, func(a, b *pb.MemberEntry) int {
@@ -88,7 +134,7 @@ func listMembers(node *server.MembershipServer) {
 	})
 	for idx, m := range members {
 		status := strings.TrimPrefix(m.GetStatus().String(), "MEMBER_STATUS_")
-		fmt.Printf("%d. %s %s hb=%d\n", idx, membership.ToNodeKey(m.GetNodeId()), status, m.GetHeartbeatCounter())
+		fmt.Printf("%d. %s %s hb=%d inc=%d\n", idx, membership.ToNodeKey(m.GetNodeId()), status, m.GetHeartbeatCounter(), m.GetIncarnation())
 	}
 }
 

@@ -30,6 +30,11 @@ message DropRate {
   uint64 version = 2;
 }
 
+message Protocol {
+  bool suspicion = 1;
+  uint64 version = 2;
+}
+
 message JoinRequest {
   NodeID node_id = 1;
 }
@@ -37,12 +42,14 @@ message JoinRequest {
 message JoinResponse {
   repeated MemberEntry members = 1;
   DropRate drop_rate = 2;
+  Protocol protocol = 3;
 }
 
 message GossipMessage {
   NodeID sender_node_id = 1;
   repeated MemberEntry member_entries = 2;
   DropRate drop_rate = 3;
+  Protocol protocol = 4;
 }
 
 message EmptyMessage {

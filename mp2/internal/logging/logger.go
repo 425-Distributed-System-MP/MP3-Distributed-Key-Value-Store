@@ -11,11 +11,11 @@ import (
 	"MP2-Distributed-Group-Membership/mp2/internal/membership"
 )
 
-// init sets the timestamp format before anything is logged: local time with
-// microseconds.
-func init() {
-	log.SetFlags(log.LstdFlags | log.Lmicroseconds)
-}
+// out writes this node's log lines. Setup points it at LOGS_FILE and the
+// terminal; the standard log package, which the MP1 querier uses for its
+// traces, keeps writing to the terminal only, so a distributed grep doesnt
+// count its own trace lines.
+var out = log.New(os.Stderr, "", log.LstdFlags|log.Lmicroseconds)
 
 type LogOperation string
 
@@ -72,7 +72,7 @@ func (l Logger) String() string {
 }
 
 func (l Logger) Log() {
-	log.Printf("%s\n", l.String())
+	out.Printf("%s\n", l.String())
 }
 
 // DetectedEvent is a line about something this node observed itself.
@@ -111,6 +111,6 @@ func Setup(path string) error {
 	if err != nil {
 		return fmt.Errorf("failed to open log file %q: %w", path, err)
 	}
-	log.SetOutput(io.MultiWriter(os.Stderr, f))
+	out.SetOutput(io.MultiWriter(os.Stderr, f))
 	return nil
 }

@@ -30,5 +30,9 @@ func (s *MembershipServer) Join(ctx context.Context, req *pb.JoinRequest) (*pb.J
 
 	logging.DetectedEvent(logging.Join, newNode).Log()
 
-	return &pb.JoinResponse{Members: entries, DropRate: s.currentDropRate()}, nil
+	s.mu.RLock()
+	protocol := cloneProtocol(s.protocol)
+	s.mu.RUnlock()
+
+	return &pb.JoinResponse{Members: entries, DropRate: s.currentDropRate(), Protocol: protocol}, nil
 }

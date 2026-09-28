@@ -11,12 +11,19 @@ import (
 )
 
 const (
-	failureTimeout = 3 * time.Second
-	cleanupAfter   = 15 * time.Second
+	checkInterval = 100 * time.Millisecond
+	cleanupAfter  = 15 * time.Second
+
+	// For Gossip (without suspicion)
+	aliveToFailedTimeout = 2650 * time.Millisecond
+
+	// For Gossip + Suspicion
+	aliveToSuspectedTimeout  = 1400 * time.Millisecond
+	suspectedToFailedTimeout = 1200 * time.Millisecond
 )
 
 func (s *MembershipServer) failureDetectionLoop(ctx context.Context) {
-	ticker := time.NewTicker(failureTimeout / 3)
+	ticker := time.NewTicker(checkInterval)
 	defer ticker.Stop()
 
 	for {
@@ -35,22 +42,39 @@ func (s *MembershipServer) failureDetectionLoop(ctx context.Context) {
 // after the lock is released.
 func (s *MembershipServer) checkFailures() {
 	now := time.Now()
-	var failed []*pb.NodeID
+	var suspected, failed []*pb.NodeID
 	var removed []membership.NodeKey
 
 	s.mu.Lock()
 	selfKey := membership.ToNodeKey(s.selfID)
+
+	// have left the group, do not detect failures (nobody gossips to us anymore,
+	// so every entry would go stale); join resets our own entry to ALIVE
+	if self, ok := s.members[selfKey]; ok && self.GetStatus() == pb.MemberStatus_MEMBER_STATUS_LEFT {
+		s.mu.Unlock()
+		return
+	}
+	suspicion := s.protocol.GetSuspicion()
 
 	for key, m := range s.members {
 		if key == selfKey {
 			continue
 		}
 
+		stale := now.Sub(s.lastHeartbeatTime[key])
 		switch m.GetStatus() {
 		case pb.MemberStatus_MEMBER_STATUS_ALIVE:
-			if now.Sub(s.lastHeartbeatTime[key]) > failureTimeout {
-				m.Status = pb.MemberStatus_MEMBER_STATUS_FAILED
-				s.failedAt[key] = now
+			if suspicion && stale > aliveToSuspectedTimeout {
+				s.markSuspectedLocked(key, m, now)
+				suspected = append(suspected, m.GetNodeId())
+			} else if !suspicion && stale > aliveToFailedTimeout {
+				s.markFailedLocked(key, m, now)
+				failed = append(failed, m.GetNodeId())
+			}
+		case pb.MemberStatus_MEMBER_STATUS_SUSPECTED:
+			// Without suspicion, fall back to the plain heartbeat timeout
+			if (suspicion && now.Sub(s.suspectedAt[key]) > suspectedToFailedTimeout) || (!suspicion && stale > aliveToFailedTimeout) {
+				s.markFailedLocked(key, m, now)
 				failed = append(failed, m.GetNodeId())
 			}
 		case pb.MemberStatus_MEMBER_STATUS_FAILED, pb.MemberStatus_MEMBER_STATUS_LEFT:
@@ -58,12 +82,16 @@ func (s *MembershipServer) checkFailures() {
 				delete(s.members, key)
 				delete(s.lastHeartbeatTime, key)
 				delete(s.failedAt, key)
+				delete(s.suspectedAt, key)
 				removed = append(removed, key)
 			}
 		}
 	}
 	s.mu.Unlock()
 
+	for _, id := range suspected {
+		logging.DetectedEvent(logging.Suspect, id).Log()
+	}
 	for _, id := range failed {
 		client.Evict(membership.NodeAddr(id))
 		logging.DetectedEvent(logging.Fail, id).Log()

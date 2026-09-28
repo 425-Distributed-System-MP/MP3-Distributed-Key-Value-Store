@@ -1,6 +1,7 @@
 package server
 
 import (
+	"slices"
 	"sync"
 	"time"
 
@@ -19,7 +20,10 @@ type MembershipServer struct {
 	// introducerAddr is the host:port JoinGroup sends join requests to
 	introducerAddr string
 	members        map[membership.NodeKey]*pb.MemberEntry
-	mode           membership.GossipMode
+
+	// startedAt is when this node's current run started (launch or last
+	// rejoin); suspect times are shown relative to it
+	startedAt time.Time
 
 	// lastHeartbeatTime records, in local wall-clock time, the last time each
 	// member's entry was seen to advance
@@ -28,11 +32,27 @@ type MembershipServer struct {
 	// failedAt records when a member was first marked FAILED/LEFT
 	failedAt map[membership.NodeKey]time.Time
 
+	// suspectedAt records when a member was marked SUSPECTED
+	suspectedAt map[membership.NodeKey]time.Time
+
+	// suspects lists every suspicion this node raised or adopted since it
+	// last joined, kept across removals for display_suspects
+	suspects []SuspectRecord
+
 	// peerCursor is the index of the next peer to pick in round-robin peer selection
 	peerCursor int
 
 	// dropRate is the group-wide receiver drop rate (percent) and its version
 	dropRate *pb.DropRate
+
+	// protocol is the group-wide mode (Gossip or Gossip+S) and its version
+	protocol *pb.Protocol
+}
+
+// SuspectRecord is one suspicion of Node, Since after this process launched.
+type SuspectRecord struct {
+	Node  membership.NodeKey
+	Since time.Duration
 }
 
 // NewMembershipServer creates a membership server and records whether this
@@ -47,7 +67,10 @@ func NewMembershipServer(host string, port uint32, isIntroducer bool, introducer
 		members:           make(map[membership.NodeKey]*pb.MemberEntry),
 		lastHeartbeatTime: make(map[membership.NodeKey]time.Time),
 		failedAt:          make(map[membership.NodeKey]time.Time),
+		suspectedAt:       make(map[membership.NodeKey]time.Time),
+		startedAt:         time.Now(),
 		dropRate:          &pb.DropRate{},
+		protocol:          &pb.Protocol{},
 	}
 
 	s.seedSelfLocked()
@@ -74,8 +97,12 @@ func (s *MembershipServer) ReJoin() {
 	s.members = make(map[membership.NodeKey]*pb.MemberEntry)
 	s.lastHeartbeatTime = make(map[membership.NodeKey]time.Time)
 	s.failedAt = make(map[membership.NodeKey]time.Time)
+	s.suspectedAt = make(map[membership.NodeKey]time.Time)
+	s.suspects = nil
+	s.startedAt = time.Now()
 	s.peerCursor = 0
 	s.dropRate = &pb.DropRate{}
+	s.protocol = &pb.Protocol{}
 	s.seedSelfLocked()
 	s.mu.Unlock()
 
@@ -97,20 +124,31 @@ func (s *MembershipServer) seedSelfLocked() {
 // AddInfoFromIntroducer adds the membership list a newcomer received from
 // the introducer's Join response into the local list, including the
 // introducer's entry for this node.
-func (s *MembershipServer) AddInfoFromIntroducer(entries []*pb.MemberEntry, dropRate *pb.DropRate) {
+func (s *MembershipServer) AddInfoFromIntroducer(entries []*pb.MemberEntry, dropRate *pb.DropRate, protocol *pb.Protocol) {
 	s.mu.Lock()
 	now := time.Now()
-	adopted := s.mergeDropRateLocked(dropRate)
-	current := cloneDropRate(s.dropRate)
+	dropRateAdopted := s.mergeDropRateLocked(dropRate)
+	currentDropRate := cloneDropRate(s.dropRate)
+	protocolAdopted := s.mergeProtocolLocked(protocol)
+	currentProtocol := cloneProtocol(s.protocol)
 	for _, e := range entries {
 		key := membership.ToNodeKey(e.GetNodeId())
 		s.members[key] = membership.CloneMemberEntry(e)
 		s.lastHeartbeatTime[key] = now
+		switch e.GetStatus() {
+		case pb.MemberStatus_MEMBER_STATUS_SUSPECTED:
+			s.suspectedAt[key] = now
+		case pb.MemberStatus_MEMBER_STATUS_FAILED, pb.MemberStatus_MEMBER_STATUS_LEFT:
+			s.failedAt[key] = now
+		}
 	}
 	s.mu.Unlock()
 
-	if adopted {
-		logging.LogSystem(logging.DropRate, "adopted %.1f%% (version %d) from the introducer", current.GetRate(), current.GetVersion())
+	if dropRateAdopted {
+		logging.LogSystem(logging.DropRate, "adopted %.1f%% (version %d) from the introducer", currentDropRate.GetRate(), currentDropRate.GetVersion())
+	}
+	if protocolAdopted {
+		logging.LogSystem(logging.Info, "protocol adopted %s (version %d) from the introducer", protocolName(currentProtocol), currentProtocol.GetVersion())
 	}
 }
 
@@ -159,6 +197,43 @@ func (s *MembershipServer) MemberCount() int {
 	return len(s.AliveMembers())
 }
 
+// SuspectHistory returns every suspicion this node has raised or adopted, in
+// the order they happened.
+func (s *MembershipServer) SuspectHistory() []SuspectRecord {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return slices.Clone(s.suspects)
+}
+
+// markSuspectedLocked moves an active member to SUSPECTED and starts its
+// suspicion timeout. The caller must hold s.mu.
+func (s *MembershipServer) markSuspectedLocked(key membership.NodeKey, m *pb.MemberEntry, now time.Time) {
+	m.Status = pb.MemberStatus_MEMBER_STATUS_SUSPECTED
+	s.suspectedAt[key] = now
+	s.suspects = append(s.suspects, SuspectRecord{Node: key, Since: now.Sub(s.startedAt)})
+}
+
+// markAliveLocked moves a member to ALIVE, clearing any suspicion
+func (s *MembershipServer) markAliveLocked(key membership.NodeKey, m *pb.MemberEntry, now time.Time) {
+	m.Status = pb.MemberStatus_MEMBER_STATUS_ALIVE
+	s.lastHeartbeatTime[key] = now
+	delete(s.suspectedAt, key)
+}
+
+// markFailedLocked confirms a member as FAILED, which is final, and starts its cleanup timeout
+func (s *MembershipServer) markFailedLocked(key membership.NodeKey, m *pb.MemberEntry, now time.Time) {
+	m.Status = pb.MemberStatus_MEMBER_STATUS_FAILED
+	s.failedAt[key] = now
+	delete(s.suspectedAt, key)
+}
+
+// markLeftLocked records that a member voluntarily left and starts its cleanup timeout
+func (s *MembershipServer) markLeftLocked(key membership.NodeKey, m *pb.MemberEntry, now time.Time) {
+	m.Status = pb.MemberStatus_MEMBER_STATUS_LEFT
+	s.failedAt[key] = now
+	delete(s.suspectedAt, key)
+}
+
 func isActive(m *pb.MemberEntry) bool {
 	status := m.GetStatus()
 	return status == pb.MemberStatus_MEMBER_STATUS_ALIVE || status == pb.MemberStatus_MEMBER_STATUS_SUSPECTED
@@ -178,7 +253,7 @@ func (s *MembershipServer) JoinGroup() error {
 		logging.LogSystem(logging.Error, "failed to join via introducer: %v; staying up unjoined", err)
 		return err
 	}
-	s.AddInfoFromIntroducer(resp.GetMembers(), resp.GetDropRate())
+	s.AddInfoFromIntroducer(resp.GetMembers(), resp.GetDropRate(), resp.GetProtocol())
 
 	// The introducer's own entry in its reply identifies who acknowledged us.
 	var introducerID *pb.NodeID

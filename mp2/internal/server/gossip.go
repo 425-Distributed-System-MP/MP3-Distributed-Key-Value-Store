@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	gossipInterval = 1 * time.Second
+	gossipInterval = 300 * time.Millisecond
 	gossipFanout   = 3
 )
 
@@ -82,7 +82,7 @@ func (s *MembershipServer) prepareGossipLocked() ([]string, *pb.GossipMessage) {
 	for _, key := range s.nextPeersRoundRobin(alive) {
 		addrs = append(addrs, membership.NodeAddr(s.members[key].GetNodeId()))
 	}
-	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot, DropRate: cloneDropRate(s.dropRate)}
+	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot, DropRate: cloneDropRate(s.dropRate), Protocol: cloneProtocol(s.protocol)}
 }
 
 // Gossip handles an incoming push from a peer. The drop rate it carries is
@@ -91,16 +91,30 @@ func (s *MembershipServer) prepareGossipLocked() ([]string, *pb.GossipMessage) {
 func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*pb.EmptyMessage, error) {
 	senderId := req.GetSenderNodeId()
 
+	// only process messages from non failed nodes
+	s.mu.RLock()
+	senderEntry := s.members[membership.ToNodeKey(senderId)]
+	if senderEntry != nil && !isActive(senderEntry) {
+		s.mu.RUnlock()
+		return &pb.EmptyMessage{}, nil
+	}
+	s.mu.RUnlock()
+
 	s.mu.Lock()
-	adopted := s.mergeDropRateLocked(req.GetDropRate())
-	current := cloneDropRate(s.dropRate)
+	dropRateAdopted := s.mergeDropRateLocked(req.GetDropRate())
+	currentDropRate := cloneDropRate(s.dropRate)
+	protocolAdopted := s.mergeProtocolLocked(req.GetProtocol())
+	currentProtocol := cloneProtocol(s.protocol)
 	s.mu.Unlock()
 
-	if adopted {
-		logging.LogSystem(logging.DropRate, "adopted %.1f%% (version %d) from %s", current.GetRate(), current.GetVersion(), membership.ToNodeKey(senderId))
+	if dropRateAdopted {
+		logging.LogSystem(logging.DropRate, "adopted %.1f%% (version %d) from %s", currentDropRate.GetRate(), currentDropRate.GetVersion(), membership.ToNodeKey(senderId))
+	}
+	if protocolAdopted {
+		logging.LogSystem(logging.Info, "protocol adopted %s (version %d) from %s", protocolName(currentProtocol), currentProtocol.GetVersion(), membership.ToNodeKey(senderId))
 	}
 
-	if rand.Float32() < current.GetRate()/100 {
+	if rand.Float32() < currentDropRate.GetRate()/100 {
 		logging.DetectedEvent(logging.Msg_Drop, senderId).Log()
 		return &pb.EmptyMessage{}, nil
 	}
@@ -143,7 +157,7 @@ func (s *MembershipServer) updateLocked(sender *pb.NodeID, incoming *pb.MemberEn
 	selfKey := membership.ToNodeKey(s.selfID)
 	key := membership.ToNodeKey(incoming.GetNodeId())
 	if key == selfKey {
-		return events
+		return s.refuteLocked(sender, incoming, events)
 	}
 
 	existing, known := s.members[key]
@@ -157,36 +171,87 @@ func (s *MembershipServer) updateLocked(sender *pb.NodeID, incoming *pb.MemberEn
 		return append(events, logging.InformedEvent(logging.Join, sender, incoming.GetNodeId()))
 	}
 
-	// If the incoming entry is not newer, ignore it. A leaving node increments its
-	// heartbeat when it marks itself LEFT, so its LEFT entry is always newer than
-	// any copy of it still ALIVE or FAILED.
-	if incoming.GetHeartbeatCounter() <= existing.GetHeartbeatCounter() {
-		return events
-	}
-
 	// A LEFT entry is final.
 	if existingStatus == pb.MemberStatus_MEMBER_STATUS_LEFT {
 		return events
 	}
 
+	now := time.Now()
+
+	// Heartbeat and status merge separately; a newer heartbeat refreshes the
+	// timeout of an active member.
+	if isActive(existing) && incoming.GetHeartbeatCounter() > existing.GetHeartbeatCounter() {
+		s.lastHeartbeatTime[key] = now
+		existing.HeartbeatCounter = incoming.GetHeartbeatCounter()
+	}
+
+	if !overrides(incoming, existing, s.protocol.GetSuspicion()) {
+		return events
+	}
+
+	existing.Incarnation = incoming.GetIncarnation()
+	var op logging.LogOperation
 	switch incomingStatus {
 	case pb.MemberStatus_MEMBER_STATUS_LEFT:
-		events = append(events, logging.InformedEvent(logging.Leave, sender, incoming.GetNodeId()))
-		s.failedAt[key] = time.Now()
-		s.members[key] = membership.CloneMemberEntry(incoming)
-	case pb.MemberStatus_MEMBER_STATUS_ALIVE:
-		if existingStatus == pb.MemberStatus_MEMBER_STATUS_FAILED {
-			events = append(events, logging.InformedEvent(logging.Incarnation, sender, incoming.GetNodeId()))
-		}
-		s.lastHeartbeatTime[key] = time.Now()
-		delete(s.failedAt, key)
-		s.members[key] = membership.CloneMemberEntry(incoming)
+		s.markLeftLocked(key, existing, now)
+		op = logging.Leave
 	case pb.MemberStatus_MEMBER_STATUS_FAILED:
-		if existingStatus == pb.MemberStatus_MEMBER_STATUS_ALIVE {
-			events = append(events, logging.InformedEvent(logging.Fail, sender, incoming.GetNodeId()))
-			s.failedAt[key] = time.Now()
-			s.members[key] = membership.CloneMemberEntry(incoming)
-		}
+		s.markFailedLocked(key, existing, now)
+		op = logging.Fail
+	case pb.MemberStatus_MEMBER_STATUS_SUSPECTED:
+		s.markSuspectedLocked(key, existing, now)
+		op = logging.Suspect
+	case pb.MemberStatus_MEMBER_STATUS_ALIVE:
+		s.markAliveLocked(key, existing, now)
+		op = logging.Incarnation
+	}
+
+	if existingStatus != incomingStatus {
+		events = append(events, logging.InformedEvent(op, sender, incoming.GetNodeId()))
 	}
 	return events
+}
+
+// overrides reports whether incoming's status replaces existing's:
+// LEFT beats all, higher incarnation wins, and at equal incarnations
+// SUSPECTED beats ALIVE. SUSPECTED is ignored without suspicion. Without
+// suspicion, a FAILED report only overrides an active entry if its
+// heartbeat is at least as new, since without SUSPECTED as a confirmation
+// step a FAILED report carrying a strictly older heartbeat than one we've
+// already seen ALIVE is stale (the node has since proven it was alive
+// past that point) and must not clobber the newer ALIVE entry.
+func overrides(incoming, existing *pb.MemberEntry, suspicion bool) bool {
+	switch existing.GetStatus() {
+	case pb.MemberStatus_MEMBER_STATUS_LEFT:
+		return false
+	case pb.MemberStatus_MEMBER_STATUS_FAILED:
+		// LEFT comes from the node itself, so it can override FAILED.
+		return incoming.GetStatus() == pb.MemberStatus_MEMBER_STATUS_LEFT
+	}
+
+	inc, exInc := incoming.GetIncarnation(), existing.GetIncarnation()
+	switch incoming.GetStatus() {
+	case pb.MemberStatus_MEMBER_STATUS_LEFT:
+		return true
+	case pb.MemberStatus_MEMBER_STATUS_FAILED:
+		return suspicion || incoming.GetHeartbeatCounter() >= existing.GetHeartbeatCounter()
+	case pb.MemberStatus_MEMBER_STATUS_SUSPECTED:
+		return suspicion && (inc > exInc || (inc == exInc && existing.GetStatus() == pb.MemberStatus_MEMBER_STATUS_ALIVE))
+	case pb.MemberStatus_MEMBER_STATUS_ALIVE:
+		return inc > exInc
+	}
+	return false
+}
+
+// refuteLocked refutes a suspicion of this node by bumping its incarnation.
+func (s *MembershipServer) refuteLocked(sender *pb.NodeID, incoming *pb.MemberEntry, events []logging.Logger) []logging.Logger {
+	self, ok := s.members[membership.ToNodeKey(s.selfID)]
+	if !ok || self.GetStatus() != pb.MemberStatus_MEMBER_STATUS_ALIVE {
+		return events
+	}
+	if incoming.GetStatus() != pb.MemberStatus_MEMBER_STATUS_SUSPECTED || incoming.GetIncarnation() < self.GetIncarnation() {
+		return events
+	}
+	self.Incarnation = incoming.GetIncarnation() + 1
+	return append(events, logging.SystemEvent(logging.Incarnation, "gossip from %s reports this node suspected; refuting with incarnation %d", membership.ToNodeKey(sender), self.GetIncarnation()))
 }

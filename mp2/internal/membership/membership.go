@@ -11,13 +11,6 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-type GossipMode int
-
-const (
-	GossipDefault   GossipMode = iota
-	GossipSuspicion GossipMode = iota
-)
-
 // NodeKey identifies one run of a node as "<ip>:<port>:<joined_timestamp>".
 // It includes the join timestamp so a node that leaves and restarts on the
 // same address is a new member, rather than colliding with its old entry.
