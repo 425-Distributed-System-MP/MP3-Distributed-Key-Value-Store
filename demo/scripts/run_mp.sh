@@ -1,5 +1,5 @@
 
-REPO_DIR="${REPO_DIR:-MP2-Distributed-Group-Membership}"
+REPO_DIR="${REPO_DIR:-MP3-Distributed-Key-Value-Store}"
 
 # Optional membership port for every node; mp2-node defaults to 8080 when unset.
 PORT="${PORT:-}"

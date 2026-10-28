@@ -1,4 +1,4 @@
-export REPO_DIR="${REPO_DIR:-MP2-Distributed-Group-Membership}"
+export REPO_DIR="${REPO_DIR:-MP3-Distributed-Key-Value-Store}"
 
 BRANCH="${1:-main}"
 
@@ -23,7 +23,7 @@ for i in $(seq 1 10); do
 
      if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && git fetch && git checkout $BRANCH && git pull"; then
         echo "-- $vm pull ok"
-        if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && go build -o mp2-node ./cmd/mp2"; then
+        if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && go build -o mp2-node ./mp2/cmd/mp2"; then
             echo "-- $vm build ok"
         else
             echo "-- $vm build FAILED (server will run on stale binary)"
