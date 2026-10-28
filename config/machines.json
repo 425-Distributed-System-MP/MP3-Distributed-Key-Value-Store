@@ -1,0 +1,12 @@
+[
+  {"id": "machine-1", "host": "fa26-cs425-7601.cs.illinois.edu"},
+  {"id": "machine-2", "host": "fa26-cs425-7602.cs.illinois.edu"},
+  {"id": "machine-3", "host": "fa26-cs425-7603.cs.illinois.edu"},
+  {"id": "machine-4", "host": "fa26-cs425-7604.cs.illinois.edu"},
+  {"id": "machine-5", "host": "fa26-cs425-7605.cs.illinois.edu"},
+  {"id": "machine-6", "host": "fa26-cs425-7606.cs.illinois.edu"},
+  {"id": "machine-7", "host": "fa26-cs425-7607.cs.illinois.edu"},
+  {"id": "machine-8", "host": "fa26-cs425-7608.cs.illinois.edu"},
+  {"id": "machine-9", "host": "fa26-cs425-7609.cs.illinois.edu"},
+  {"id": "machine-10", "host": "fa26-cs425-7610.cs.illinois.edu"}
+]
