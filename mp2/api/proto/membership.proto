@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package pb;
+
+option go_package = "../pb";
+
+message NodeID {
+  string ip = 1;
+  uint32 port = 2;
+  uint64 joined_timestamp = 3;
+}
+
+enum MemberStatus {
+  MEMBER_STATUS_UNSPECIFIED = 0;
+  MEMBER_STATUS_ALIVE = 1;
+  MEMBER_STATUS_SUSPECTED = 2;
+  MEMBER_STATUS_FAILED = 3;
+  MEMBER_STATUS_LEFT = 4;
+}
+
+message MemberEntry {
+  NodeID node_id = 1;
+  MemberStatus status = 2;
+  uint32 heartbeat_counter = 3;
+  uint32 incarnation = 4;
+}
+
+message DropRate {
+  float rate = 1;
+  uint64 version = 2;
+}
+
+message Protocol {
+  bool suspicion = 1;
+  uint64 version = 2;
+}
+
+message JoinRequest {
+  NodeID node_id = 1;
+}
+
+message JoinResponse {
+  repeated MemberEntry members = 1;
+  DropRate drop_rate = 2;
+  Protocol protocol = 3;
+}
+
+message GossipMessage {
+  NodeID sender_node_id = 1;
+  repeated MemberEntry member_entries = 2;
+  DropRate drop_rate = 3;
+  Protocol protocol = 4;
+}
+
+message EmptyMessage {
+}
+
+service MembershipService {
+  rpc Join(JoinRequest) returns (JoinResponse);
+  rpc Gossip(GossipMessage) returns (EmptyMessage);
+}
+
+
