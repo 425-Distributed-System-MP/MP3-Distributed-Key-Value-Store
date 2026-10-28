@@ -1,8 +1,8 @@
 package querier
 
 import (
-	"MP2-Distributed-Group-Membership/mp1/internal/pb"
-	"MP2-Distributed-Group-Membership/mp1/internal/search"
+	"MP3-Distributed-Key-Value-Store/mp1/internal/pb"
+	"MP3-Distributed-Key-Value-Store/mp1/internal/search"
 	"context"
 	"log"
 	"net"

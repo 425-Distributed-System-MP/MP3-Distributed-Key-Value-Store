@@ -1,4 +1,4 @@
-module MP2-Distributed-Group-Membership
+module MP3-Distributed-Key-Value-Store
 
 go 1.26.3
 

@@ -11,10 +11,10 @@ import (
 	"strconv"
 	"strings"
 
-	"MP2-Distributed-Group-Membership/mp1/querier"
-	"MP2-Distributed-Group-Membership/api/pb"
-	"MP2-Distributed-Group-Membership/internal/membership"
-	"MP2-Distributed-Group-Membership/internal/server"
+	"MP3-Distributed-Key-Value-Store/mp1/querier"
+	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/server"
 )
 
 func startCLI(node *server.MembershipServer) {

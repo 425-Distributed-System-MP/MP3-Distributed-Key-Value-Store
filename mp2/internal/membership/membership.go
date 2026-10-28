@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"MP2-Distributed-Group-Membership/api/pb"
+	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
 
 	"google.golang.org/protobuf/proto"
 )

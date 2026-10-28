@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"MP2-Distributed-Group-Membership/mp1/internal/pb"
+	"MP3-Distributed-Key-Value-Store/mp1/internal/pb"
 	"google.golang.org/grpc"
 )
 

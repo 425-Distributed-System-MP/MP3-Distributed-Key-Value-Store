@@ -3,7 +3,7 @@ package server
 import (
 	"slices"
 
-	"MP2-Distributed-Group-Membership/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
 )
 
 // nextPeersRoundRobin returns up to gossipFanout peers, continuing from where

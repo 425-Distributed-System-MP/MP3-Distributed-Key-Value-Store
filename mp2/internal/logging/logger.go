@@ -7,8 +7,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"MP2-Distributed-Group-Membership/api/pb"
-	"MP2-Distributed-Group-Membership/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
 )
 
 // out writes this node's log lines. Setup points it at LOGS_FILE and the

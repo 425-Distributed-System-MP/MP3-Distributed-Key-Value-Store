@@ -1,8 +1,8 @@
 package search
 
 import (
-	"MP2-Distributed-Group-Membership/mp1/internal/errors"
-	"MP2-Distributed-Group-Membership/mp1/internal/pb"
+	"MP3-Distributed-Key-Value-Store/mp1/internal/errors"
+	"MP3-Distributed-Key-Value-Store/mp1/internal/pb"
 	"fmt"
 	"log"
 	"os"

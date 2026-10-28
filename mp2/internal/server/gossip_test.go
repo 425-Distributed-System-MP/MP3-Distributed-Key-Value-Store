@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"MP2-Distributed-Group-Membership/api/pb"
-	"MP2-Distributed-Group-Membership/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
 )
 
 func newTestServer() *MembershipServer {

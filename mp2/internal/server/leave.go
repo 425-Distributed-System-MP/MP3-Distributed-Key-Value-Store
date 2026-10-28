@@ -3,10 +3,10 @@ package server
 import (
 	"sync"
 
-	"MP2-Distributed-Group-Membership/api/pb"
-	"MP2-Distributed-Group-Membership/internal/client"
-	"MP2-Distributed-Group-Membership/internal/logging"
-	"MP2-Distributed-Group-Membership/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/client"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/logging"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
 )
 
 // InitiateLeave is called locally when this machine wants to voluntarily leave the group.
