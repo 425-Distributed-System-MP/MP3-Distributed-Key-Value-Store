@@ -35,7 +35,8 @@ func (s *MembershipServer) Join(ctx context.Context, req *pb.JoinRequest) (*pb.J
 
 	s.mu.RLock()
 	protocol := cloneProtocol(s.protocol)
+	consistency := cloneConsistencyMode(s.consistency)
 	s.mu.RUnlock()
 
-	return &pb.JoinResponse{Members: entries, DropRate: s.currentDropRate(), Protocol: protocol}, nil
+	return &pb.JoinResponse{Members: entries, DropRate: s.currentDropRate(), Protocol: protocol, ConsistencyMode: consistency}, nil
 }

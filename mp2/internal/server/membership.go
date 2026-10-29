@@ -47,6 +47,11 @@ type MembershipServer struct {
 
 	// protocol is the group-wide mode (Gossip or Gossip+S) and its version
 	protocol *pb.Protocol
+
+	// consistency is the group-wide consistency mode and its version, UNSPECIFIED
+	// until a non-introducer learns it; onModeChange runs when the consistency level changes
+	consistency  *pb.ConsistencyMode
+	onModeChange func(old, new pb.ConsistencyLevel)
 }
 
 // SuspectRecord is one suspicion of Node, Since after this process launched.
@@ -71,6 +76,7 @@ func NewMembershipServer(host string, port uint32, isIntroducer bool, introducer
 		startedAt:         time.Now(),
 		dropRate:          &pb.DropRate{},
 		protocol:          defaultProtocol(),
+		consistency:       initialConsistency(isIntroducer),
 	}
 
 	s.seedSelfLocked()
@@ -103,6 +109,7 @@ func (s *MembershipServer) ReJoin() {
 	s.peerCursor = 0
 	s.dropRate = &pb.DropRate{}
 	s.protocol = defaultProtocol()
+	s.consistency = initialConsistency(s.isIntroducer)
 	s.seedSelfLocked()
 	s.mu.Unlock()
 
@@ -124,13 +131,14 @@ func (s *MembershipServer) seedSelfLocked() {
 // AddInfoFromIntroducer adds the membership list a newcomer received from
 // the introducer's Join response into the local list, including the
 // introducer's entry for this node.
-func (s *MembershipServer) AddInfoFromIntroducer(entries []*pb.MemberEntry, dropRate *pb.DropRate, protocol *pb.Protocol) {
+func (s *MembershipServer) AddInfoFromIntroducer(entries []*pb.MemberEntry, dropRate *pb.DropRate, protocol *pb.Protocol, consistency *pb.ConsistencyMode) {
 	s.mu.Lock()
 	now := time.Now()
 	dropRateAdopted := s.mergeDropRateLocked(dropRate)
 	currentDropRate := cloneDropRate(s.dropRate)
 	protocolAdopted := s.mergeProtocolLocked(protocol)
 	currentProtocol := cloneProtocol(s.protocol)
+	prevConsistency, consistencyAdopted := s.mergeConsistencyLocked(consistency)
 	for _, e := range entries {
 		key := membership.ToNodeKey(e.GetNodeId())
 		s.members[key] = membership.CloneMemberEntry(e)
@@ -149,6 +157,9 @@ func (s *MembershipServer) AddInfoFromIntroducer(entries []*pb.MemberEntry, drop
 	}
 	if protocolAdopted {
 		logging.LogSystem(logging.Info, "protocol adopted %s (version %d) from the introducer", protocolName(currentProtocol), currentProtocol.GetVersion())
+	}
+	if consistencyAdopted {
+		s.announceConsistency(prevConsistency, "the introducer")
 	}
 }
 
@@ -253,7 +264,7 @@ func (s *MembershipServer) JoinGroup() error {
 		logging.LogSystem(logging.Error, "failed to join via introducer: %v; staying up unjoined", err)
 		return err
 	}
-	s.AddInfoFromIntroducer(resp.GetMembers(), resp.GetDropRate(), resp.GetProtocol())
+	s.AddInfoFromIntroducer(resp.GetMembers(), resp.GetDropRate(), resp.GetProtocol(), resp.GetConsistencyMode())
 
 	// The introducer's own entry in its reply identifies who acknowledged us.
 	var introducerID *pb.NodeID

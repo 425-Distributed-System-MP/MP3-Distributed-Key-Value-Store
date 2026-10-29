@@ -35,6 +35,17 @@ message Protocol {
   uint64 version = 2;
 }
 
+enum ConsistencyLevel {
+  CONSISTENCY_LEVEL_UNSPECIFIED = 0;
+  CONSISTENCY_LEVEL_STRONG = 1;
+  CONSISTENCY_LEVEL_EVENTUAL = 2;
+}
+
+message ConsistencyMode {
+  ConsistencyLevel level = 1;
+  uint64 version = 2;
+}
+
 message JoinRequest {
   NodeID node_id = 1;
 }
@@ -43,6 +54,7 @@ message JoinResponse {
   repeated MemberEntry members = 1;
   DropRate drop_rate = 2;
   Protocol protocol = 3;
+  ConsistencyMode consistency_mode = 4;
 }
 
 message GossipMessage {
@@ -50,6 +62,7 @@ message GossipMessage {
   repeated MemberEntry member_entries = 2;
   DropRate drop_rate = 3;
   Protocol protocol = 4;
+  ConsistencyMode consistency_mode = 5;
 }
 
 message EmptyMessage {

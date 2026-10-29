@@ -82,7 +82,7 @@ func (s *MembershipServer) prepareGossipLocked() ([]string, *pb.GossipMessage) {
 	for _, key := range s.nextPeersRoundRobin(alive) {
 		addrs = append(addrs, membership.NodeAddr(s.members[key].GetNodeId()))
 	}
-	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot, DropRate: cloneDropRate(s.dropRate), Protocol: cloneProtocol(s.protocol)}
+	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot, DropRate: cloneDropRate(s.dropRate), Protocol: cloneProtocol(s.protocol), ConsistencyMode: cloneConsistencyMode(s.consistency)}
 }
 
 // Gossip handles an incoming push from a peer. The drop rate it carries is
@@ -105,6 +105,7 @@ func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*
 	currentDropRate := cloneDropRate(s.dropRate)
 	protocolAdopted := s.mergeProtocolLocked(req.GetProtocol())
 	currentProtocol := cloneProtocol(s.protocol)
+	prevConsistency, consistencyAdopted := s.mergeConsistencyLocked(req.GetConsistencyMode())
 	s.mu.Unlock()
 
 	if dropRateAdopted {
@@ -112,6 +113,9 @@ func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*
 	}
 	if protocolAdopted {
 		logging.LogSystem(logging.Info, "protocol adopted %s (version %d) from %s", protocolName(currentProtocol), currentProtocol.GetVersion(), membership.ToNodeKey(senderId))
+	}
+	if consistencyAdopted {
+		s.announceConsistency(prevConsistency, string(membership.ToNodeKey(senderId)))
 	}
 
 	if rand.Float32() < currentDropRate.GetRate()/100 {
