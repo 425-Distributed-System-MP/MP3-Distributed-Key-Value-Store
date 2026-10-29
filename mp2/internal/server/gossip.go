@@ -7,8 +7,8 @@ import (
 
 	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
 	"MP3-Distributed-Key-Value-Store/mp2/internal/client"
-	"MP3-Distributed-Key-Value-Store/mp2/internal/logging"
 	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/logging"
 )
 
 const (
