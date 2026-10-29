@@ -1,0 +1,147 @@
+package node
+
+import (
+	"context"
+	"fmt"
+	"net"
+	"slices"
+	"strconv"
+	"strings"
+
+	"MP3-Distributed-Key-Value-Store/config"
+	"MP3-Distributed-Key-Value-Store/mp1/querier"
+	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/internal/server"
+	"MP3-Distributed-Key-Value-Store/mp2/logging"
+
+	"google.golang.org/grpc"
+)
+
+// Options configures Start.
+type Options struct {
+	// Port overrides MACHINE_PORT from .env when non-empty.
+	Port string
+
+	// Register is called with the node's gRPC server before it starts
+	// serving, so other services share the membership port.
+	Register func(*grpc.Server)
+}
+
+// Member is one entry of the group's membership list.
+type Member struct {
+	ID   string // identifies the member in logs and list_mem
+	Host string
+	Addr string // host:port of the member's gRPC server
+	Up   bool   // ALIVE; SUSPECTED, FAILED and LEFT members are down
+}
+
+// Node is a running membership node.
+type Node struct {
+	srv *server.MembershipServer
+}
+
+// Start brings up a node: .env, logging, machines.json, the gRPC listener
+// with the membership service, MP1's querier, the join, and the gossip and
+// failure detection loops. Any failure, including a failed join, is returned
+// with a nil node. Once Start, returns the node runs until the process is killed.
+func Start(opts Options) (*Node, error) {
+	if err := config.LoadDotEnv(".env"); err != nil {
+		logging.LogSystem(logging.Error, "failed to load .env file: %v", err)
+	}
+
+	if logsFile, err := config.LoadLogsFileFromEnv(); err != nil {
+		logging.LogSystem(logging.Error, "%v; logging to the terminal only", err)
+	} else if err := logging.Setup(logsFile); err != nil {
+		logging.LogSystem(logging.Error, "%v; logging to the terminal only", err)
+	}
+
+	machines, err := config.LoadMachines("config/machines.json")
+	if err != nil {
+		return nil, fmt.Errorf("failed to load machines config: %w", err)
+	}
+
+	self, err := config.Self(machines)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find this machine: %w", err)
+	}
+
+	introducer, err := config.Introducer(machines)
+	if err != nil {
+		return nil, fmt.Errorf("failed to find the introducer: %w", err)
+	}
+
+	introducerPort, err := config.LoadIntroducerPortFromEnv()
+	if err != nil {
+		return nil, fmt.Errorf("failed to load introducer port: %w", err)
+	}
+
+	selfPortStr := opts.Port
+	if selfPortStr == "" {
+		if selfPortStr, err = config.LoadMachinePortFromEnv(); err != nil {
+			return nil, fmt.Errorf("failed to load this machine's port: %w", err)
+		}
+	}
+
+	selfPort, err := strconv.ParseUint(selfPortStr, 10, 32)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse this machine's port %q: %w", selfPortStr, err)
+	}
+	introducerAddr := net.JoinHostPort(introducer.Host, introducerPort)
+	membershipServer := server.NewMembershipServer(self.Host, uint32(selfPort), self.IsIntroducer(), introducerAddr)
+
+	lis, err := net.Listen("tcp", ":"+selfPortStr)
+	if err != nil {
+		return nil, fmt.Errorf("failed to listen on port %s: %w", selfPortStr, err)
+	}
+
+	grpcServer := grpc.NewServer()
+	pb.RegisterMembershipServiceServer(grpcServer, membershipServer)
+	if opts.Register != nil {
+		opts.Register(grpcServer)
+	}
+
+	go func() {
+		logging.LogSystem(logging.Info, "membership service for %s listening on %s:%s", self.ID, self.Host, selfPortStr)
+		if err := grpcServer.Serve(lis); err != nil {
+			logging.Fatal("membership service stopped serving: %v", err)
+		}
+	}()
+
+	// MP1's log query service, on its own fixed port.
+	go querier.RunServer()
+
+	if err := membershipServer.JoinGroup(); err != nil {
+		grpcServer.Stop()
+		return nil, fmt.Errorf("failed to join the group: %w", err)
+	}
+
+	membershipServer.StartBackgroundLoops(context.Background())
+
+	return &Node{srv: membershipServer}, nil
+}
+
+// Self returns this node's own entry in the membership list.
+func (n *Node) Self() Member {
+	return toMember(n.srv.SelfID(), true)
+}
+
+// Members returns every member of the list, down ones included, sorted by ID.
+func (n *Node) Members() []Member {
+	entries := n.srv.Members()
+	members := make([]Member, 0, len(entries))
+	for _, e := range entries {
+		members = append(members, toMember(e.GetNodeId(), e.GetStatus() == pb.MemberStatus_MEMBER_STATUS_ALIVE))
+	}
+	slices.SortFunc(members, func(a, b Member) int { return strings.Compare(a.ID, b.ID) })
+	return members
+}
+
+func toMember(id *pb.NodeID, up bool) Member {
+	return Member{
+		ID:   string(membership.ToNodeKey(id)),
+		Host: id.GetIp(),
+		Addr: membership.NodeAddr(id),
+		Up:   up,
+	}
+}
