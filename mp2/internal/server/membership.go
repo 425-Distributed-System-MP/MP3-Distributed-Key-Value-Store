@@ -70,7 +70,7 @@ func NewMembershipServer(host string, port uint32, isIntroducer bool, introducer
 		suspectedAt:       make(map[membership.NodeKey]time.Time),
 		startedAt:         time.Now(),
 		dropRate:          &pb.DropRate{},
-		protocol:          &pb.Protocol{},
+		protocol:          defaultProtocol(),
 	}
 
 	s.seedSelfLocked()
@@ -102,7 +102,7 @@ func (s *MembershipServer) ReJoin() {
 	s.startedAt = time.Now()
 	s.peerCursor = 0
 	s.dropRate = &pb.DropRate{}
-	s.protocol = &pb.Protocol{}
+	s.protocol = defaultProtocol()
 	s.seedSelfLocked()
 	s.mu.Unlock()
 

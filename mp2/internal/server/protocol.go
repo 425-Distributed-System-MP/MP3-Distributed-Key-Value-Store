@@ -9,6 +9,11 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
+// defaultProtocol is the protocol every node starts with: Gossip+S, version 0.
+func defaultProtocol() *pb.Protocol {
+	return &pb.Protocol{Suspicion: true}
+}
+
 // SetSuspicion switches this node between Gossip and Gossip+S as a new
 // version, so gossip carries the switch to every other node.
 func (s *MembershipServer) SetSuspicion(enabled bool) {

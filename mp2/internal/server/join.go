@@ -24,6 +24,9 @@ func (s *MembershipServer) Join(ctx context.Context, req *pb.JoinRequest) (*pb.J
 	s.mu.Lock()
 	s.members[membership.ToNodeKey(newNode)] = membership.CloneMemberEntry(membership.NewMemberEntry(newNode))
 	s.lastHeartbeatTime[membership.ToNodeKey(newNode)] = time.Now()
+	// Reset a node that restarted since its entry was marked FAILED or SUSPECTED.
+	delete(s.failedAt, membership.ToNodeKey(newNode))
+	delete(s.suspectedAt, membership.ToNodeKey(newNode))
 	s.mu.Unlock()
 
 	entries := s.Members()

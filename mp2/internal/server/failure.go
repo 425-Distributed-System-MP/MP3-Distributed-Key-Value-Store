@@ -18,8 +18,7 @@ const (
 	aliveToFailedTimeout = 2650 * time.Millisecond
 
 	// For Gossip + Suspicion
-	aliveToSuspectedTimeout  = 1400 * time.Millisecond
-	suspectedToFailedTimeout = 1200 * time.Millisecond
+	aliveToSuspectedTimeout = 1400 * time.Millisecond
 )
 
 func (s *MembershipServer) failureDetectionLoop(ctx context.Context) {
@@ -72,8 +71,10 @@ func (s *MembershipServer) checkFailures() {
 				failed = append(failed, m.GetNodeId())
 			}
 		case pb.MemberStatus_MEMBER_STATUS_SUSPECTED:
-			// Without suspicion, fall back to the plain heartbeat timeout
-			if (suspicion && now.Sub(s.suspectedAt[key]) > suspectedToFailedTimeout) || (!suspicion && stale > aliveToFailedTimeout) {
+			// With suspicion a SUSPECTED member stays SUSPECTED until it refutes the
+			// suspicion or restarts as a newer run; it is never confirmed FAILED.
+			// Without suspicion, fall back to the plain heartbeat timeout.
+			if !suspicion && stale > aliveToFailedTimeout {
 				s.markFailedLocked(key, m, now)
 				failed = append(failed, m.GetNodeId())
 			}
