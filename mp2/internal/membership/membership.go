@@ -11,40 +11,36 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// NodeKey identifies one run of a node as "<ip>:<port>:<joined_timestamp>".
-// It includes the join timestamp so a node that leaves and restarts on the
-// same address is a new member, rather than colliding with its old entry.
+// NodeKey identifies a node as "<ip>:<port>". It is the same across restarts of
+// the node; JoinedTimestamp says which run of the node an entry describes.
 type NodeKey string
 
 // ToNodeKey formats a node ID as its NodeKey; this is also the node ID format
 // used in log lines.
 func ToNodeKey(id *pb.NodeID) NodeKey {
-	return NodeKey(fmt.Sprintf("%s:%d:%d", id.GetIp(), id.GetPort(), id.GetJoinedTimestamp()))
+	return NodeKey(fmt.Sprintf("%s:%d", id.GetIp(), id.GetPort()))
 }
 
 // FromNodeKey parses a NodeKey back into a node ID, or returns nil if it is malformed.
-// Assumes the components do not contain ':'.
+// Assumes the host does not contain ':'.
 func FromNodeKey(key NodeKey) *pb.NodeID {
-	items := strings.SplitN(string(key), ":", 3)
-	if len(items) != 3 {
+	ip, portStr, ok := strings.Cut(string(key), ":")
+	if !ok {
 		return nil
 	}
 
-	port, err := strconv.ParseUint(items[1], 10, 32)
+	port, err := strconv.ParseUint(portStr, 10, 32)
 	if err != nil {
 		return nil
 	}
 
-	timestamp, err := strconv.ParseUint(items[2], 10, 64)
-	if err != nil {
-		return nil
-	}
+	return &pb.NodeID{Ip: ip, Port: uint32(port)}
+}
 
-	return &pb.NodeID{
-		Ip:              items[0],
-		Port:            uint32(port),
-		JoinedTimestamp: timestamp,
-	}
+// Run says which run of its node an ID describes: a restarted node has the
+// same key but a larger run.
+func Run(id *pb.NodeID) uint64 {
+	return id.GetJoinedTimestamp()
 }
 
 // NodeAddr is the host:port a node can be dialed at.

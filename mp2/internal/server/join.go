@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
-	"MP3-Distributed-Key-Value-Store/mp2/internal/logging"
 	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/logging"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -24,6 +24,9 @@ func (s *MembershipServer) Join(ctx context.Context, req *pb.JoinRequest) (*pb.J
 	s.mu.Lock()
 	s.members[membership.ToNodeKey(newNode)] = membership.CloneMemberEntry(membership.NewMemberEntry(newNode))
 	s.lastHeartbeatTime[membership.ToNodeKey(newNode)] = time.Now()
+	// Reset a node that restarted since its entry was marked FAILED or SUSPECTED.
+	delete(s.failedAt, membership.ToNodeKey(newNode))
+	delete(s.suspectedAt, membership.ToNodeKey(newNode))
 	s.mu.Unlock()
 
 	entries := s.Members()
@@ -32,7 +35,8 @@ func (s *MembershipServer) Join(ctx context.Context, req *pb.JoinRequest) (*pb.J
 
 	s.mu.RLock()
 	protocol := cloneProtocol(s.protocol)
+	consistency := cloneConsistencyMode(s.consistency)
 	s.mu.RUnlock()
 
-	return &pb.JoinResponse{Members: entries, DropRate: s.currentDropRate(), Protocol: protocol}, nil
+	return &pb.JoinResponse{Members: entries, DropRate: s.currentDropRate(), Protocol: protocol, ConsistencyMode: consistency}, nil
 }

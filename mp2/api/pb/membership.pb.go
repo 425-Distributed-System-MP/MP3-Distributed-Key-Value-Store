@@ -76,6 +76,55 @@ func (MemberStatus) EnumDescriptor() ([]byte, []int) {
 	return file_membership_proto_rawDescGZIP(), []int{0}
 }
 
+type ConsistencyLevel int32
+
+const (
+	ConsistencyLevel_CONSISTENCY_LEVEL_UNSPECIFIED ConsistencyLevel = 0
+	ConsistencyLevel_CONSISTENCY_LEVEL_STRONG      ConsistencyLevel = 1
+	ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL    ConsistencyLevel = 2
+)
+
+// Enum value maps for ConsistencyLevel.
+var (
+	ConsistencyLevel_name = map[int32]string{
+		0: "CONSISTENCY_LEVEL_UNSPECIFIED",
+		1: "CONSISTENCY_LEVEL_STRONG",
+		2: "CONSISTENCY_LEVEL_EVENTUAL",
+	}
+	ConsistencyLevel_value = map[string]int32{
+		"CONSISTENCY_LEVEL_UNSPECIFIED": 0,
+		"CONSISTENCY_LEVEL_STRONG":      1,
+		"CONSISTENCY_LEVEL_EVENTUAL":    2,
+	}
+)
+
+func (x ConsistencyLevel) Enum() *ConsistencyLevel {
+	p := new(ConsistencyLevel)
+	*p = x
+	return p
+}
+
+func (x ConsistencyLevel) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ConsistencyLevel) Descriptor() protoreflect.EnumDescriptor {
+	return file_membership_proto_enumTypes[1].Descriptor()
+}
+
+func (ConsistencyLevel) Type() protoreflect.EnumType {
+	return &file_membership_proto_enumTypes[1]
+}
+
+func (x ConsistencyLevel) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ConsistencyLevel.Descriptor instead.
+func (ConsistencyLevel) EnumDescriptor() ([]byte, []int) {
+	return file_membership_proto_rawDescGZIP(), []int{1}
+}
+
 type NodeID struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Ip              string                 `protobuf:"bytes,1,opt,name=ip,proto3" json:"ip,omitempty"`
@@ -308,6 +357,58 @@ func (x *Protocol) GetVersion() uint64 {
 	return 0
 }
 
+type ConsistencyMode struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Level         ConsistencyLevel       `protobuf:"varint,1,opt,name=level,proto3,enum=pb.ConsistencyLevel" json:"level,omitempty"`
+	Version       uint64                 `protobuf:"varint,2,opt,name=version,proto3" json:"version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConsistencyMode) Reset() {
+	*x = ConsistencyMode{}
+	mi := &file_membership_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConsistencyMode) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConsistencyMode) ProtoMessage() {}
+
+func (x *ConsistencyMode) ProtoReflect() protoreflect.Message {
+	mi := &file_membership_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConsistencyMode.ProtoReflect.Descriptor instead.
+func (*ConsistencyMode) Descriptor() ([]byte, []int) {
+	return file_membership_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ConsistencyMode) GetLevel() ConsistencyLevel {
+	if x != nil {
+		return x.Level
+	}
+	return ConsistencyLevel_CONSISTENCY_LEVEL_UNSPECIFIED
+}
+
+func (x *ConsistencyMode) GetVersion() uint64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
 type JoinRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NodeId        *NodeID                `protobuf:"bytes,1,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
@@ -317,7 +418,7 @@ type JoinRequest struct {
 
 func (x *JoinRequest) Reset() {
 	*x = JoinRequest{}
-	mi := &file_membership_proto_msgTypes[4]
+	mi := &file_membership_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -329,7 +430,7 @@ func (x *JoinRequest) String() string {
 func (*JoinRequest) ProtoMessage() {}
 
 func (x *JoinRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[4]
+	mi := &file_membership_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -342,7 +443,7 @@ func (x *JoinRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinRequest.ProtoReflect.Descriptor instead.
 func (*JoinRequest) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{4}
+	return file_membership_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *JoinRequest) GetNodeId() *NodeID {
@@ -353,17 +454,18 @@ func (x *JoinRequest) GetNodeId() *NodeID {
 }
 
 type JoinResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Members       []*MemberEntry         `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
-	DropRate      *DropRate              `protobuf:"bytes,2,opt,name=drop_rate,json=dropRate,proto3" json:"drop_rate,omitempty"`
-	Protocol      *Protocol              `protobuf:"bytes,3,opt,name=protocol,proto3" json:"protocol,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Members         []*MemberEntry         `protobuf:"bytes,1,rep,name=members,proto3" json:"members,omitempty"`
+	DropRate        *DropRate              `protobuf:"bytes,2,opt,name=drop_rate,json=dropRate,proto3" json:"drop_rate,omitempty"`
+	Protocol        *Protocol              `protobuf:"bytes,3,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	ConsistencyMode *ConsistencyMode       `protobuf:"bytes,4,opt,name=consistency_mode,json=consistencyMode,proto3" json:"consistency_mode,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *JoinResponse) Reset() {
 	*x = JoinResponse{}
-	mi := &file_membership_proto_msgTypes[5]
+	mi := &file_membership_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -375,7 +477,7 @@ func (x *JoinResponse) String() string {
 func (*JoinResponse) ProtoMessage() {}
 
 func (x *JoinResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[5]
+	mi := &file_membership_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -388,7 +490,7 @@ func (x *JoinResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JoinResponse.ProtoReflect.Descriptor instead.
 func (*JoinResponse) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{5}
+	return file_membership_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *JoinResponse) GetMembers() []*MemberEntry {
@@ -412,19 +514,27 @@ func (x *JoinResponse) GetProtocol() *Protocol {
 	return nil
 }
 
+func (x *JoinResponse) GetConsistencyMode() *ConsistencyMode {
+	if x != nil {
+		return x.ConsistencyMode
+	}
+	return nil
+}
+
 type GossipMessage struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	SenderNodeId  *NodeID                `protobuf:"bytes,1,opt,name=sender_node_id,json=senderNodeId,proto3" json:"sender_node_id,omitempty"`
-	MemberEntries []*MemberEntry         `protobuf:"bytes,2,rep,name=member_entries,json=memberEntries,proto3" json:"member_entries,omitempty"`
-	DropRate      *DropRate              `protobuf:"bytes,3,opt,name=drop_rate,json=dropRate,proto3" json:"drop_rate,omitempty"`
-	Protocol      *Protocol              `protobuf:"bytes,4,opt,name=protocol,proto3" json:"protocol,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	SenderNodeId    *NodeID                `protobuf:"bytes,1,opt,name=sender_node_id,json=senderNodeId,proto3" json:"sender_node_id,omitempty"`
+	MemberEntries   []*MemberEntry         `protobuf:"bytes,2,rep,name=member_entries,json=memberEntries,proto3" json:"member_entries,omitempty"`
+	DropRate        *DropRate              `protobuf:"bytes,3,opt,name=drop_rate,json=dropRate,proto3" json:"drop_rate,omitempty"`
+	Protocol        *Protocol              `protobuf:"bytes,4,opt,name=protocol,proto3" json:"protocol,omitempty"`
+	ConsistencyMode *ConsistencyMode       `protobuf:"bytes,5,opt,name=consistency_mode,json=consistencyMode,proto3" json:"consistency_mode,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GossipMessage) Reset() {
 	*x = GossipMessage{}
-	mi := &file_membership_proto_msgTypes[6]
+	mi := &file_membership_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -436,7 +546,7 @@ func (x *GossipMessage) String() string {
 func (*GossipMessage) ProtoMessage() {}
 
 func (x *GossipMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[6]
+	mi := &file_membership_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -449,7 +559,7 @@ func (x *GossipMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GossipMessage.ProtoReflect.Descriptor instead.
 func (*GossipMessage) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{6}
+	return file_membership_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *GossipMessage) GetSenderNodeId() *NodeID {
@@ -480,6 +590,13 @@ func (x *GossipMessage) GetProtocol() *Protocol {
 	return nil
 }
 
+func (x *GossipMessage) GetConsistencyMode() *ConsistencyMode {
+	if x != nil {
+		return x.ConsistencyMode
+	}
+	return nil
+}
+
 type EmptyMessage struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -488,7 +605,7 @@ type EmptyMessage struct {
 
 func (x *EmptyMessage) Reset() {
 	*x = EmptyMessage{}
-	mi := &file_membership_proto_msgTypes[7]
+	mi := &file_membership_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -500,7 +617,7 @@ func (x *EmptyMessage) String() string {
 func (*EmptyMessage) ProtoMessage() {}
 
 func (x *EmptyMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_membership_proto_msgTypes[7]
+	mi := &file_membership_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -513,7 +630,7 @@ func (x *EmptyMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EmptyMessage.ProtoReflect.Descriptor instead.
 func (*EmptyMessage) Descriptor() ([]byte, []int) {
-	return file_membership_proto_rawDescGZIP(), []int{7}
+	return file_membership_proto_rawDescGZIP(), []int{8}
 }
 
 var File_membership_proto protoreflect.FileDescriptor
@@ -536,27 +653,36 @@ const file_membership_proto_rawDesc = "" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\"B\n" +
 	"\bProtocol\x12\x1c\n" +
 	"\tsuspicion\x18\x01 \x01(\bR\tsuspicion\x12\x18\n" +
+	"\aversion\x18\x02 \x01(\x04R\aversion\"W\n" +
+	"\x0fConsistencyMode\x12*\n" +
+	"\x05level\x18\x01 \x01(\x0e2\x14.pb.ConsistencyLevelR\x05level\x12\x18\n" +
 	"\aversion\x18\x02 \x01(\x04R\aversion\"2\n" +
 	"\vJoinRequest\x12#\n" +
 	"\anode_id\x18\x01 \x01(\v2\n" +
-	".pb.NodeIDR\x06nodeId\"\x8e\x01\n" +
+	".pb.NodeIDR\x06nodeId\"\xce\x01\n" +
 	"\fJoinResponse\x12)\n" +
 	"\amembers\x18\x01 \x03(\v2\x0f.pb.MemberEntryR\amembers\x12)\n" +
 	"\tdrop_rate\x18\x02 \x01(\v2\f.pb.DropRateR\bdropRate\x12(\n" +
-	"\bprotocol\x18\x03 \x01(\v2\f.pb.ProtocolR\bprotocol\"\xce\x01\n" +
+	"\bprotocol\x18\x03 \x01(\v2\f.pb.ProtocolR\bprotocol\x12>\n" +
+	"\x10consistency_mode\x18\x04 \x01(\v2\x13.pb.ConsistencyModeR\x0fconsistencyMode\"\x8e\x02\n" +
 	"\rGossipMessage\x120\n" +
 	"\x0esender_node_id\x18\x01 \x01(\v2\n" +
 	".pb.NodeIDR\fsenderNodeId\x126\n" +
 	"\x0emember_entries\x18\x02 \x03(\v2\x0f.pb.MemberEntryR\rmemberEntries\x12)\n" +
 	"\tdrop_rate\x18\x03 \x01(\v2\f.pb.DropRateR\bdropRate\x12(\n" +
-	"\bprotocol\x18\x04 \x01(\v2\f.pb.ProtocolR\bprotocol\"\x0e\n" +
+	"\bprotocol\x18\x04 \x01(\v2\f.pb.ProtocolR\bprotocol\x12>\n" +
+	"\x10consistency_mode\x18\x05 \x01(\v2\x13.pb.ConsistencyModeR\x0fconsistencyMode\"\x0e\n" +
 	"\fEmptyMessage*\x95\x01\n" +
 	"\fMemberStatus\x12\x1d\n" +
 	"\x19MEMBER_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MEMBER_STATUS_ALIVE\x10\x01\x12\x1b\n" +
 	"\x17MEMBER_STATUS_SUSPECTED\x10\x02\x12\x18\n" +
 	"\x14MEMBER_STATUS_FAILED\x10\x03\x12\x16\n" +
-	"\x12MEMBER_STATUS_LEFT\x10\x042m\n" +
+	"\x12MEMBER_STATUS_LEFT\x10\x04*s\n" +
+	"\x10ConsistencyLevel\x12!\n" +
+	"\x1dCONSISTENCY_LEVEL_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18CONSISTENCY_LEVEL_STRONG\x10\x01\x12\x1e\n" +
+	"\x1aCONSISTENCY_LEVEL_EVENTUAL\x10\x022m\n" +
 	"\x11MembershipService\x12)\n" +
 	"\x04Join\x12\x0f.pb.JoinRequest\x1a\x10.pb.JoinResponse\x12-\n" +
 	"\x06Gossip\x12\x11.pb.GossipMessage\x1a\x10.pb.EmptyMessageB\aZ\x05../pbb\x06proto3"
@@ -573,39 +699,44 @@ func file_membership_proto_rawDescGZIP() []byte {
 	return file_membership_proto_rawDescData
 }
 
-var file_membership_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_membership_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_membership_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_membership_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_membership_proto_goTypes = []any{
-	(MemberStatus)(0),     // 0: pb.MemberStatus
-	(*NodeID)(nil),        // 1: pb.NodeID
-	(*MemberEntry)(nil),   // 2: pb.MemberEntry
-	(*DropRate)(nil),      // 3: pb.DropRate
-	(*Protocol)(nil),      // 4: pb.Protocol
-	(*JoinRequest)(nil),   // 5: pb.JoinRequest
-	(*JoinResponse)(nil),  // 6: pb.JoinResponse
-	(*GossipMessage)(nil), // 7: pb.GossipMessage
-	(*EmptyMessage)(nil),  // 8: pb.EmptyMessage
+	(MemberStatus)(0),       // 0: pb.MemberStatus
+	(ConsistencyLevel)(0),   // 1: pb.ConsistencyLevel
+	(*NodeID)(nil),          // 2: pb.NodeID
+	(*MemberEntry)(nil),     // 3: pb.MemberEntry
+	(*DropRate)(nil),        // 4: pb.DropRate
+	(*Protocol)(nil),        // 5: pb.Protocol
+	(*ConsistencyMode)(nil), // 6: pb.ConsistencyMode
+	(*JoinRequest)(nil),     // 7: pb.JoinRequest
+	(*JoinResponse)(nil),    // 8: pb.JoinResponse
+	(*GossipMessage)(nil),   // 9: pb.GossipMessage
+	(*EmptyMessage)(nil),    // 10: pb.EmptyMessage
 }
 var file_membership_proto_depIdxs = []int32{
-	1,  // 0: pb.MemberEntry.node_id:type_name -> pb.NodeID
+	2,  // 0: pb.MemberEntry.node_id:type_name -> pb.NodeID
 	0,  // 1: pb.MemberEntry.status:type_name -> pb.MemberStatus
-	1,  // 2: pb.JoinRequest.node_id:type_name -> pb.NodeID
-	2,  // 3: pb.JoinResponse.members:type_name -> pb.MemberEntry
-	3,  // 4: pb.JoinResponse.drop_rate:type_name -> pb.DropRate
-	4,  // 5: pb.JoinResponse.protocol:type_name -> pb.Protocol
-	1,  // 6: pb.GossipMessage.sender_node_id:type_name -> pb.NodeID
-	2,  // 7: pb.GossipMessage.member_entries:type_name -> pb.MemberEntry
-	3,  // 8: pb.GossipMessage.drop_rate:type_name -> pb.DropRate
-	4,  // 9: pb.GossipMessage.protocol:type_name -> pb.Protocol
-	5,  // 10: pb.MembershipService.Join:input_type -> pb.JoinRequest
-	7,  // 11: pb.MembershipService.Gossip:input_type -> pb.GossipMessage
-	6,  // 12: pb.MembershipService.Join:output_type -> pb.JoinResponse
-	8,  // 13: pb.MembershipService.Gossip:output_type -> pb.EmptyMessage
-	12, // [12:14] is the sub-list for method output_type
-	10, // [10:12] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	1,  // 2: pb.ConsistencyMode.level:type_name -> pb.ConsistencyLevel
+	2,  // 3: pb.JoinRequest.node_id:type_name -> pb.NodeID
+	3,  // 4: pb.JoinResponse.members:type_name -> pb.MemberEntry
+	4,  // 5: pb.JoinResponse.drop_rate:type_name -> pb.DropRate
+	5,  // 6: pb.JoinResponse.protocol:type_name -> pb.Protocol
+	6,  // 7: pb.JoinResponse.consistency_mode:type_name -> pb.ConsistencyMode
+	2,  // 8: pb.GossipMessage.sender_node_id:type_name -> pb.NodeID
+	3,  // 9: pb.GossipMessage.member_entries:type_name -> pb.MemberEntry
+	4,  // 10: pb.GossipMessage.drop_rate:type_name -> pb.DropRate
+	5,  // 11: pb.GossipMessage.protocol:type_name -> pb.Protocol
+	6,  // 12: pb.GossipMessage.consistency_mode:type_name -> pb.ConsistencyMode
+	7,  // 13: pb.MembershipService.Join:input_type -> pb.JoinRequest
+	9,  // 14: pb.MembershipService.Gossip:input_type -> pb.GossipMessage
+	8,  // 15: pb.MembershipService.Join:output_type -> pb.JoinResponse
+	10, // 16: pb.MembershipService.Gossip:output_type -> pb.EmptyMessage
+	15, // [15:17] is the sub-list for method output_type
+	13, // [13:15] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_membership_proto_init() }
@@ -618,8 +749,8 @@ func file_membership_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_membership_proto_rawDesc), len(file_membership_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   8,
+			NumEnums:      2,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

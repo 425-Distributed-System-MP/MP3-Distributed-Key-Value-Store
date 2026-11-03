@@ -186,20 +186,38 @@ func TestCheckFailuresSuspectsStaleMember(t *testing.T) {
 	}
 }
 
-func TestCheckFailuresConfirmsSuspicionAfterTimeout(t *testing.T) {
+func TestSuspectedMemberIsNeverConfirmedFailedWithSuspicion(t *testing.T) {
 	s := newSuspicionServer()
 	key := addMember(s, peerID, pb.MemberStatus_MEMBER_STATUS_SUSPECTED, 5)
 
-	s.suspectedAt[key] = time.Now()
+	s.suspectedAt[key] = time.Now().Add(-time.Hour)
+	s.lastHeartbeatTime[key] = time.Now().Add(-time.Hour)
 	s.checkFailures()
-	if got := s.members[key].GetStatus(); got != pb.MemberStatus_MEMBER_STATUS_SUSPECTED {
-		t.Fatalf("expected member to stay SUSPECTED within the suspicion timeout, got %v", got)
-	}
 
-	s.suspectedAt[key] = time.Now().Add(-2 * suspectedToFailedTimeout)
-	s.checkFailures()
-	if got := s.members[key].GetStatus(); got != pb.MemberStatus_MEMBER_STATUS_FAILED {
-		t.Fatalf("expected member to be FAILED after the suspicion timeout, got %v", got)
+	if got := s.members[key].GetStatus(); got != pb.MemberStatus_MEMBER_STATUS_SUSPECTED {
+		t.Fatalf("expected the member to stay SUSPECTED, got %v", got)
+	}
+}
+
+func TestRestartedNodeReplacesSuspectedEntry(t *testing.T) {
+	s := newSuspicionServer()
+	key := addMember(s, peerID, pb.MemberStatus_MEMBER_STATUS_SUSPECTED, 5)
+	s.suspectedAt[key] = time.Now()
+
+	restarted := &pb.NodeID{Ip: peerID.Ip, Port: peerID.Port, JoinedTimestamp: peerID.JoinedTimestamp + 1}
+	s.Merge(senderID, []*pb.MemberEntry{{NodeId: restarted, Status: pb.MemberStatus_MEMBER_STATUS_ALIVE}})
+
+	if got := s.members[key].GetStatus(); got != pb.MemberStatus_MEMBER_STATUS_ALIVE {
+		t.Fatalf("expected the restarted node to be ALIVE, got %v", got)
+	}
+	if _, ok := s.suspectedAt[key]; ok {
+		t.Fatal("expected the suspicion to be cleared")
+	}
+}
+
+func TestSuspicionIsTheDefaultProtocol(t *testing.T) {
+	if s := NewMembershipServer("127.0.0.1", 9000, false, ""); !s.SuspicionEnabled() {
+		t.Fatal("expected nodes to start with suspicion enabled")
 	}
 }
 

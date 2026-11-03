@@ -7,8 +7,8 @@ import (
 
 	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
 	"MP3-Distributed-Key-Value-Store/mp2/internal/client"
-	"MP3-Distributed-Key-Value-Store/mp2/internal/logging"
 	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
+	"MP3-Distributed-Key-Value-Store/mp2/logging"
 )
 
 const (
@@ -82,7 +82,7 @@ func (s *MembershipServer) prepareGossipLocked() ([]string, *pb.GossipMessage) {
 	for _, key := range s.nextPeersRoundRobin(alive) {
 		addrs = append(addrs, membership.NodeAddr(s.members[key].GetNodeId()))
 	}
-	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot, DropRate: cloneDropRate(s.dropRate), Protocol: cloneProtocol(s.protocol)}
+	return addrs, &pb.GossipMessage{SenderNodeId: s.selfID, MemberEntries: snapshot, DropRate: cloneDropRate(s.dropRate), Protocol: cloneProtocol(s.protocol), ConsistencyMode: cloneConsistencyMode(s.consistency)}
 }
 
 // Gossip handles an incoming push from a peer. The drop rate it carries is
@@ -94,7 +94,7 @@ func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*
 	// only process messages from non failed nodes
 	s.mu.RLock()
 	senderEntry := s.members[membership.ToNodeKey(senderId)]
-	if senderEntry != nil && !isActive(senderEntry) {
+	if senderEntry != nil && !isActive(senderEntry) && membership.Run(senderEntry.GetNodeId()) >= membership.Run(senderId) {
 		s.mu.RUnlock()
 		return &pb.EmptyMessage{}, nil
 	}
@@ -105,6 +105,7 @@ func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*
 	currentDropRate := cloneDropRate(s.dropRate)
 	protocolAdopted := s.mergeProtocolLocked(req.GetProtocol())
 	currentProtocol := cloneProtocol(s.protocol)
+	prevConsistency, consistencyAdopted := s.mergeConsistencyLocked(req.GetConsistencyMode())
 	s.mu.Unlock()
 
 	if dropRateAdopted {
@@ -112,6 +113,9 @@ func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*
 	}
 	if protocolAdopted {
 		logging.LogSystem(logging.Info, "protocol adopted %s (version %d) from %s", protocolName(currentProtocol), currentProtocol.GetVersion(), membership.ToNodeKey(senderId))
+	}
+	if consistencyAdopted {
+		s.announceConsistency(prevConsistency, string(membership.ToNodeKey(senderId)))
 	}
 
 	if rand.Float32() < currentDropRate.GetRate()/100 {
@@ -171,7 +175,17 @@ func (s *MembershipServer) updateLocked(sender *pb.NodeID, incoming *pb.MemberEn
 		return append(events, logging.InformedEvent(logging.Join, sender, incoming.GetNodeId()))
 	}
 
-	// A LEFT entry is final.
+	// A restarted node has the same key but a newer run. Its entry replaces the
+	// old one whatever the old status was; entries about an older run are stale.
+	existingRun, incomingRun := membership.Run(existing.GetNodeId()), membership.Run(incoming.GetNodeId())
+	if incomingRun < existingRun {
+		return events
+	}
+	if incomingRun > existingRun {
+		return append(events, s.replaceRunLocked(sender, key, incoming))
+	}
+
+	// A LEFT entry is final within a run.
 	if existingStatus == pb.MemberStatus_MEMBER_STATUS_LEFT {
 		return events
 	}
@@ -212,6 +226,26 @@ func (s *MembershipServer) updateLocked(sender *pb.NodeID, incoming *pb.MemberEn
 	return events
 }
 
+// replaceRunLocked replaces the entry for key with incoming, which describes a
+// newer run of the node, and returns the log event. The caller must hold s.mu.
+func (s *MembershipServer) replaceRunLocked(sender *pb.NodeID, key membership.NodeKey, incoming *pb.MemberEntry) logging.Logger {
+	now := time.Now()
+	entry := membership.CloneMemberEntry(incoming)
+	s.members[key] = entry
+	s.lastHeartbeatTime[key] = now
+	delete(s.failedAt, key)
+	delete(s.suspectedAt, key)
+	switch entry.GetStatus() {
+	case pb.MemberStatus_MEMBER_STATUS_SUSPECTED:
+		s.markSuspectedLocked(key, entry, now)
+	case pb.MemberStatus_MEMBER_STATUS_FAILED:
+		s.markFailedLocked(key, entry, now)
+	case pb.MemberStatus_MEMBER_STATUS_LEFT:
+		s.markLeftLocked(key, entry, now)
+	}
+	return logging.InformedEvent(logging.Join, sender, incoming.GetNodeId())
+}
+
 // overrides reports whether incoming's status replaces existing's:
 // LEFT beats all, higher incarnation wins, and at equal incarnations
 // SUSPECTED beats ALIVE. SUSPECTED is ignored without suspicion. Without
@@ -247,6 +281,10 @@ func overrides(incoming, existing *pb.MemberEntry, suspicion bool) bool {
 func (s *MembershipServer) refuteLocked(sender *pb.NodeID, incoming *pb.MemberEntry, events []logging.Logger) []logging.Logger {
 	self, ok := s.members[membership.ToNodeKey(s.selfID)]
 	if !ok || self.GetStatus() != pb.MemberStatus_MEMBER_STATUS_ALIVE {
+		return events
+	}
+	// Gossip about an earlier run of this node is stale.
+	if membership.Run(incoming.GetNodeId()) != membership.Run(s.selfID) {
 		return events
 	}
 	if incoming.GetStatus() != pb.MemberStatus_MEMBER_STATUS_SUSPECTED || incoming.GetIncarnation() < self.GetIncarnation() {

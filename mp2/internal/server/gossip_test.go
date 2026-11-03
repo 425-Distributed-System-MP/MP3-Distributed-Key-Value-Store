@@ -10,7 +10,10 @@ import (
 )
 
 func newTestServer() *MembershipServer {
-	return NewMembershipServer("127.0.0.1", 9000, true, "")
+	s := NewMembershipServer("127.0.0.1", 9000, true, "")
+	// Most tests cover plain Gossip; the suspicion tests turn suspicion on.
+	s.protocol = &pb.Protocol{}
+	return s
 }
 
 func TestJoinSeedsHeartbeatSoNewMemberIsNotImmediatelyFailed(t *testing.T) {
@@ -110,15 +113,20 @@ func TestCheckFailuresNeverMarksSelfFailed(t *testing.T) {
 	}
 }
 
-func TestCheckFailuresRemovesFailedMemberAfterCleanup(t *testing.T) {
+func TestCheckFailuresRemovesFailedAndLeftMembersAfterCleanup(t *testing.T) {
 	s := newTestServer()
-	key := addMember(s, &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 2}, pb.MemberStatus_MEMBER_STATUS_FAILED, 3)
+	key := addMember(s, &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 2}, pb.MemberStatus_MEMBER_STATUS_LEFT, 3)
 	s.failedAt[key] = time.Now().Add(-2 * cleanupAfter)
+	failedKey := addMember(s, &pb.NodeID{Ip: "127.0.0.1", Port: 9002, JoinedTimestamp: 2}, pb.MemberStatus_MEMBER_STATUS_FAILED, 3)
+	s.failedAt[failedKey] = time.Now().Add(-2 * cleanupAfter)
 
 	s.checkFailures()
 
-	if _, ok := s.members[key]; ok {
+	if _, ok := s.members[failedKey]; ok {
 		t.Fatal("expected FAILED member to be removed after cleanupAfter")
+	}
+	if _, ok := s.members[key]; ok {
+		t.Fatal("expected LEFT member to be removed after cleanupAfter")
 	}
 	if _, ok := s.lastHeartbeatTime[key]; ok {
 		t.Fatal("expected lastHeartbeatTime to be cleaned up with the member")
@@ -236,11 +244,75 @@ func TestGossipRoundAdvancesOwnHeartbeat(t *testing.T) {
 
 // --- Rejoin: a restarted node reuses ip:port but has a newer joined_timestamp. ---
 
-func TestNodeKeyDiffersAcrossRejoin(t *testing.T) {
+func TestNodeKeyIsSameAcrossRejoin(t *testing.T) {
 	oldRun := &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 2}
 	newRun := &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 9}
-	if membership.ToNodeKey(oldRun) == membership.ToNodeKey(newRun) {
-		t.Fatal("expected a rejoin with a newer timestamp to get a distinct key")
+	if membership.ToNodeKey(oldRun) != membership.ToNodeKey(newRun) {
+		t.Fatal("expected a restarted node to keep its key")
+	}
+}
+
+func restartedEntry(status pb.MemberStatus) *pb.MemberEntry {
+	return &pb.MemberEntry{NodeId: &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 9}, Status: status}
+}
+
+func TestNewerRunReplacesFailedEntry(t *testing.T) {
+	s := newTestServer()
+	key := addMember(s, &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 2}, pb.MemberStatus_MEMBER_STATUS_FAILED, 50)
+	s.failedAt[key] = time.Now()
+	sender := &pb.NodeID{Ip: "127.0.0.1", Port: 9002, JoinedTimestamp: 3}
+
+	s.Merge(sender, []*pb.MemberEntry{restartedEntry(pb.MemberStatus_MEMBER_STATUS_ALIVE)})
+
+	got := s.members[key]
+	if got.GetStatus() != pb.MemberStatus_MEMBER_STATUS_ALIVE || got.GetHeartbeatCounter() != 0 || membership.Run(got.GetNodeId()) != 9 {
+		t.Fatalf("expected the restarted node to be ALIVE in run 9 with a reset heartbeat, got %v", got)
+	}
+	if _, ok := s.failedAt[key]; ok {
+		t.Fatal("expected failedAt to be cleared when the node is back")
+	}
+	if len(s.members) != 2 {
+		t.Fatalf("expected one entry per node, got %d members", len(s.members))
+	}
+}
+
+func TestNewerRunReplacesLeftEntry(t *testing.T) {
+	s := newTestServer()
+	key := addMember(s, &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 2}, pb.MemberStatus_MEMBER_STATUS_LEFT, 50)
+	sender := &pb.NodeID{Ip: "127.0.0.1", Port: 9002, JoinedTimestamp: 3}
+
+	s.Merge(sender, []*pb.MemberEntry{restartedEntry(pb.MemberStatus_MEMBER_STATUS_ALIVE)})
+
+	if got := s.members[key].GetStatus(); got != pb.MemberStatus_MEMBER_STATUS_ALIVE {
+		t.Fatalf("expected a rejoin to replace a LEFT entry, got %v", got)
+	}
+}
+
+func TestOlderRunIsIgnored(t *testing.T) {
+	s := newTestServer()
+	key := addMember(s, &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 9}, pb.MemberStatus_MEMBER_STATUS_ALIVE, 0)
+	sender := &pb.NodeID{Ip: "127.0.0.1", Port: 9002, JoinedTimestamp: 3}
+	stale := &pb.MemberEntry{NodeId: &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 2}, Status: pb.MemberStatus_MEMBER_STATUS_FAILED, HeartbeatCounter: 50}
+
+	s.Merge(sender, []*pb.MemberEntry{stale})
+
+	if got := s.members[key].GetStatus(); got != pb.MemberStatus_MEMBER_STATUS_ALIVE {
+		t.Fatalf("expected a FAILED report about an older run to be ignored, got %v", got)
+	}
+}
+
+func TestGossipFromRestartedNodeIsAcceptedWhileOldRunIsFailed(t *testing.T) {
+	s := newTestServer()
+	key := addMember(s, &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 2}, pb.MemberStatus_MEMBER_STATUS_FAILED, 50)
+	sender := &pb.NodeID{Ip: "127.0.0.1", Port: 9001, JoinedTimestamp: 9}
+
+	msg := &pb.GossipMessage{SenderNodeId: sender, MemberEntries: []*pb.MemberEntry{restartedEntry(pb.MemberStatus_MEMBER_STATUS_ALIVE)}}
+	if _, err := s.Gossip(context.Background(), msg); err != nil {
+		t.Fatalf("Gossip returned error: %v", err)
+	}
+
+	if got := s.members[key].GetStatus(); got != pb.MemberStatus_MEMBER_STATUS_ALIVE {
+		t.Fatalf("expected the restarted sender to be ALIVE, got %v", got)
 	}
 }
 
