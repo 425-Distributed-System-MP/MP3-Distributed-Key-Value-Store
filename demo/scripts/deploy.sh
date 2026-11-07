@@ -23,7 +23,7 @@ for i in $(seq 1 10); do
 
      if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && git fetch && git checkout $BRANCH && git pull"; then
         echo "-- $vm pull ok"
-        if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && go build -o mp3-node ./cmd/mp3"; then
+        if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && go build -o mp3-node ./cmd"; then
             echo "-- $vm build ok"
         else
             echo "-- $vm build FAILED (server will run on stale binary)"
