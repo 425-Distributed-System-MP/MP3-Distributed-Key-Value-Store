@@ -41,6 +41,8 @@ type settings struct {
 	Prefix        string        `json:"prefix"`
 	Seed          uint64        `json:"seed"`
 	Workers       int           `json:"workers"`
+	PutRetries    int           `json:"put_retries"`
+	Resume        bool          `json:"resume"`
 	Machines      string        `json:"machines_file"`
 	Port          string        `json:"port"`
 	Timeout       time.Duration `json:"-"`
@@ -103,6 +105,47 @@ func retryable(err error) bool {
 	}
 }
 
+func pause(ctx context.Context, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
+
+// A timed-out Put may still propagate. A later tag with the identical preload
+// value is safe to write back, but all replicas must converge to that tag.
+type higherVersion struct{ record *pb.Record }
+
+func (e *higherVersion) Error() string { return "higher version with matching preload data" }
+
+func queryReplica(ctx context.Context, client pb.KVClient, address, key, digest string, timeout time.Duration) (*pb.Record, error) {
+	for {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		rpcCtx, cancel := context.WithTimeout(ctx, timeout)
+		reply, err := client.Query(rpcCtx, &pb.QueryRequest{Key: key, RingDigest: digest})
+		cancel()
+		if err == nil {
+			if reply.GetNodeId() != address {
+				return nil, fmt.Errorf("replica identity mismatch: got %q, want %q", reply.GetNodeId(), address)
+			}
+			_, err = recordOf(reply.GetRecord())
+			return reply.GetRecord(), err
+		}
+		if !retryable(err) {
+			return nil, err
+		}
+		if err := pause(ctx, 100*time.Millisecond); err != nil {
+			return nil, err
+		}
+	}
+}
+
 func verifyReplica(ctx context.Context, client pb.KVClient, address, key, digest string, expected *pb.Record, timeout time.Duration) error {
 	want, err := recordOf(expected)
 	if err != nil {
@@ -112,19 +155,17 @@ func verifyReplica(ctx context.Context, client pb.KVClient, address, key, digest
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		rpcCtx, cancel := context.WithTimeout(ctx, timeout)
-		reply, err := client.Query(rpcCtx, &pb.QueryRequest{Key: key, RingDigest: digest})
-		cancel()
+		record, err := queryReplica(ctx, client, address, key, digest, timeout)
 		if err == nil {
-			if reply.GetNodeId() != address {
-				return fmt.Errorf("replica identity mismatch: got %q, want %q", reply.GetNodeId(), address)
-			}
-			current, validationErr := recordOf(reply.GetRecord())
+			current, validationErr := recordOf(record)
 			if validationErr != nil {
 				return validationErr
 			}
 			cmp := current.Version.Compare(want.Version)
 			if cmp > 0 {
+				if current.Found == want.Found && bytes.Equal(current.Value, want.Value) {
+					return &higherVersion{record: record}
+				}
 				return fmt.Errorf("concurrent write: replica has %s, preload wrote %s", current.Version, want.Version)
 			}
 			if cmp == 0 {
@@ -135,7 +176,7 @@ func verifyReplica(ctx context.Context, client pb.KVClient, address, key, digest
 			}
 			// Complete propagation of the already-coordinated write if a replica
 			// missed the server's background update. Never create a new tag here.
-			rpcCtx, cancel = context.WithTimeout(ctx, timeout)
+			rpcCtx, cancel := context.WithTimeout(ctx, timeout)
 			ack, updateErr := client.Update(rpcCtx, &pb.UpdateRequest{Key: key, RingDigest: digest, Record: expected})
 			cancel()
 			err = updateErr
@@ -149,12 +190,8 @@ func verifyReplica(ctx context.Context, client pb.KVClient, address, key, digest
 		if !retryable(err) {
 			return err
 		}
-		timer := time.NewTimer(100 * time.Millisecond)
-		select {
-		case <-ctx.Done():
-			timer.Stop()
-			return ctx.Err()
-		case <-timer.C:
+		if err := pause(ctx, 100*time.Millisecond); err != nil {
+			return err
 		}
 	}
 }
