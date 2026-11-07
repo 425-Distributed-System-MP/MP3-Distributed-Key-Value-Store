@@ -176,6 +176,56 @@ and the MWMR ABD discussion in
 provide protocol background. The implementation uses the two-phase MWMR variant
 for both reads and writes, without fast-read optimizations.
 
+## Preload the benchmark dataset
+
+The specification requires **100,000 keys**, with **1 KiB values**, before each
+performance experiment. All five replicas must be populated before measurement
+begins. With the cluster already running, execute from a course VM or another
+machine with direct network access to all KV ports:
+
+```sh
+bash demo/scripts/preload.sh
+```
+
+The manual script runs a separate Go preload client; it does not restart or
+rebuild the node servers. It defaults to ten concurrent clients, seed `425`, and
+keys `bench-000000` through `bench-099999`. Values are deterministic and distinct
+per key. Reuse the same prefix and seed across compared configurations. Workload
+request-generation seeds must al$$so be reused separately during measurements.
+
+For a small trial or custom settings:
+
+```sh
+bash demo/scripts/preload.sh -count 20 -prefix preload-smoke -seed 425
+bash demo/scripts/preload.sh -count 100000 -workers 10 -seed 425 \
+  -manifest demo/test-results/preload-manifest.json
+```
+
+The client first checks connectivity to every configured node. Each key is put
+through a coordinator, then queried on all five fixed replicas to verify the
+exact value and version. If propagation missed a replica, it resends the same
+already-assigned version and verifies again. A missing replica, conflicting
+version, or timeout prevents a successful completion result. Each worker issues
+one put at a time; verification RPCs are bounded by the worker count.
+
+Wait for `PRELOAD COMPLETE` and a manifest with `complete: true` before starting
+the workload. The default JSON manifest under `demo/test-results/` records the
+key range, seed, value format/size, ring digest, coordinator addresses, and the
+number of verified keys/copies. A complete default run verifies **500,000 replica
+copies**. RPC and per-key verification timeouts are configurable with `-timeout`
+and `-verify-timeout`; use `-port` if the cluster uses a port other than 8080.
+
+Run preloading while benchmark clients are idle. Rerunning with the same prefix
+updates those keys through ordinary puts, preserving other keys and existing
+data directories. If a run fails partway, its manifest has `complete: false`;
+rerun the full range before measurement. The script only preloads data; it does
+not run the three-minute workload or switch consistency modes.
+
+Validation includes tests for completing missing replica copies and rejecting
+offline, misidentified, newer-version, and conflicting replicas. A
+[20-key live smoke run](demo/test-results/preload-smoke-20261107T072015Z.json)
+completed with all **100 replica copies** verified.
+
 ## Tests
 
 ```sh
@@ -183,6 +233,11 @@ go test ./...
 go test -race ./...
 go test ./internal -run TestGRPCQuorumsAndSIGKILLRecovery -v
 ```
+
+The actual ten-VM Strong validation, its cases, and raw evidence are recorded in
+[the live test report](demo/STRONG_CONSISTENCY_TEST_RESULTS_2026-11-07.md).
+The reusable driver is `demo/scripts/test_strong_vms.py`; it runs existing builds
+and restores persistent tmux sessions after its fault tests.
 
 The tests cover binary/empty/1 MiB values, version monotonicity, wrong ring
 configuration, disk failures, crash recovery, quorum availability, second-phase
