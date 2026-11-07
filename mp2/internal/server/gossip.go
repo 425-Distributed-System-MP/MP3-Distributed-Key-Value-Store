@@ -94,7 +94,7 @@ func (s *MembershipServer) Gossip(ctx context.Context, req *pb.GossipMessage) (*
 	// only process messages from non failed nodes
 	s.mu.RLock()
 	senderEntry := s.members[membership.ToNodeKey(senderId)]
-	if senderEntry != nil && !isActive(senderEntry) && membership.Run(senderEntry.GetNodeId()) >= membership.Run(senderId) {
+	if !s.fixedGroup && senderEntry != nil && !isActive(senderEntry) && membership.Run(senderEntry.GetNodeId()) >= membership.Run(senderId) {
 		s.mu.RUnlock()
 		return &pb.EmptyMessage{}, nil
 	}
@@ -191,6 +191,16 @@ func (s *MembershipServer) updateLocked(sender *pb.NodeID, incoming *pb.MemberEn
 	}
 
 	now := time.Now()
+	// In MP3 a failure detector may be wrong during a partition. A newer
+	// heartbeat from the same run revives a retained FAILED member as well.
+	if s.fixedGroup && existingStatus == pb.MemberStatus_MEMBER_STATUS_FAILED && incomingStatus == pb.MemberStatus_MEMBER_STATUS_ALIVE &&
+		(incoming.GetHeartbeatCounter() > existing.GetHeartbeatCounter() || incoming.GetIncarnation() > existing.GetIncarnation()) {
+		existing.HeartbeatCounter = incoming.GetHeartbeatCounter()
+		existing.Incarnation = incoming.GetIncarnation()
+		s.markAliveLocked(key, existing, now)
+		delete(s.failedAt, key)
+		return append(events, logging.InformedEvent(logging.Incarnation, sender, incoming.GetNodeId()))
+	}
 
 	// Heartbeat and status merge separately; a newer heartbeat refreshes the
 	// timeout of an active member.

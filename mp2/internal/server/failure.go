@@ -79,6 +79,9 @@ func (s *MembershipServer) checkFailures() {
 				failed = append(failed, m.GetNodeId())
 			}
 		case pb.MemberStatus_MEMBER_STATUS_FAILED, pb.MemberStatus_MEMBER_STATUS_LEFT:
+			if s.fixedGroup && m.GetStatus() == pb.MemberStatus_MEMBER_STATUS_FAILED {
+				continue
+			}
 			if now.Sub(s.failedAt[key]) > cleanupAfter {
 				delete(s.members, key)
 				delete(s.lastHeartbeatTime, key)
