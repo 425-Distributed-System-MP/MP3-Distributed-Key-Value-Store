@@ -7,12 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"sync/atomic"
 	"time"
 
 	"MP3-Distributed-Key-Value-Store/config"
 	"MP3-Distributed-Key-Value-Store/internal/ring"
 	"MP3-Distributed-Key-Value-Store/internal/store"
+	"MP3-Distributed-Key-Value-Store/internal/transport"
 	"MP3-Distributed-Key-Value-Store/mp2/logging"
 	"MP3-Distributed-Key-Value-Store/mp2/node"
 )
@@ -20,7 +20,7 @@ import (
 type Runtime struct {
 	Membership  *node.Node
 	Coordinator *Coordinator
-	Transport   *GRPCTransport
+	Transport   *transport.GRPC
 	Ring        *ring.Ring
 	Disk        *store.Store
 	Self        string
@@ -31,7 +31,7 @@ type Runtime struct {
 // machines.json is the initial fixed membership manifest on every VM; each VM
 // must use the same port. Gossip tracks liveness without changing placement.
 func Start(opts node.Options) (*Runtime, error) {
-	// Node.Start also loads .env. Load it here so storage is recovered first.
+	// node.New also loads .env. Load it here so storage is recovered first.
 	if err := config.LoadDotEnv(".env"); err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
@@ -45,7 +45,7 @@ func Start(opts node.Options) (*Runtime, error) {
 	}
 	port := opts.Port
 	if port == "" {
-		port, err = config.LoadMachinePortFromEnv()
+		port, err = config.LoadEnvVar("MACHINE_PORT")
 		if err != nil {
 			return nil, err
 		}
@@ -58,51 +58,94 @@ func Start(opts node.Options) (*Runtime, error) {
 	for i, m := range machines {
 		addresses[i] = net.JoinHostPort(m.Host, port)
 	}
-	r, err := ring.New(addresses)
+	replicationFactor, err := config.LoadEnvInt("REPLICATION_FACTOR")
+	if err != nil {
+		return nil, err
+	}
+	r, err := ring.New(addresses, replicationFactor)
 	if err != nil {
 		return nil, err
 	}
 	selfAddr := net.JoinHostPort(self.Host, port)
-	dir := os.Getenv("KV_DATA_DIR")
-	if dir == "" {
-		dir = filepath.Join("data", "mp3", self.ID)
+	dir := config.LoadEnvVarOr("KV_DATA_DIR", filepath.Join("data", "mp3", self.ID))
+	timeout, err := config.LoadEnvDuration("KV_TIMEOUT", 5*time.Second)
+	if err != nil {
+		return nil, err
 	}
-	timeout := 5 * time.Second
-	if text := os.Getenv("KV_TIMEOUT"); text != "" {
-		timeout, err = time.ParseDuration(text)
-		if err != nil || timeout <= 0 {
-			return nil, fmt.Errorf("invalid KV_TIMEOUT %q", text)
-		}
+	readQuorum, err := quorumFromEnv("READ_QUORUM", replicationFactor)
+	if err != nil {
+		return nil, err
+	}
+	writeQuorum, err := quorumFromEnv("WRITE_QUORUM", replicationFactor)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkQuorumsOverlap(readQuorum, writeQuorum, replicationFactor); err != nil {
+		return nil, err
 	}
 	disk, err := store.Open(dir, "strong-abd-v1\n"+selfAddr+"\n"+r.Digest()+"\n")
 	if err != nil {
 		return nil, fmt.Errorf("recover KV data: %w", err)
 	}
-	transport := &GRPCTransport{}
-	var membershipNode atomic.Pointer[node.Node]
-	coordinator, err := New(Options{Self: selfAddr, Ring: r, Store: disk, Transport: transport, Timeout: timeout,
-		Enabled: func() bool {
-			n := membershipNode.Load()
-			if n == nil {
-				return false
-			}
-			mode, known := n.Mode()
-			return known && mode == node.Strong
-		}, Log: logging.LogKeyOperation})
-	if err != nil {
-		disk.Close()
-		return nil, err
-	}
+	grpcTransport := &transport.GRPC{}
 	opts.Port = port
-	opts.Register = coordinator.Register
 	opts.FixedPeers = addresses
-	n, err := node.Start(opts)
+	n, err := node.New(opts)
 	if err != nil {
-		transport.Close()
+		grpcTransport.Close()
 		disk.Close()
 		return nil, err
 	}
-	membershipNode.Store(n)
-	logging.LogSystem(logging.Info, "strong KV ready node=%s ringID=%s N=5 quorum=3 data=%s", selfAddr, ring.Hash(selfAddr), dir)
-	return &Runtime{Membership: n, Coordinator: coordinator, Transport: transport, Ring: r, Disk: disk, Self: selfAddr, machines: machines}, nil
+	coordinator, err := New(Options{Self: selfAddr, Ring: r, Store: disk, Transport: grpcTransport, Timeout: timeout,
+		Membership: n, ReadQuorum: readQuorum, WriteQuorum: writeQuorum, Log: logging.LogKeyOperation})
+	if err != nil {
+		n.Close()
+		grpcTransport.Close()
+		disk.Close()
+		return nil, err
+	}
+	if err := coordinator.ResumeMode(); err != nil {
+		n.Close()
+		grpcTransport.Close()
+		disk.Close()
+		return nil, err
+	}
+	// The switch waits for operations in flight, so it must not hold up gossip.
+	n.OnModeChange(func(node.Mode, node.Mode) {
+		go func() {
+			if err := coordinator.SwitchMode(); err != nil {
+				logging.LogSystem(logging.Error, "mode switch: %v", err)
+			}
+		}()
+	})
+	coordinator.Register(n.GRPCServer())
+	if err := n.Run(); err != nil {
+		grpcTransport.Close()
+		disk.Close()
+		return nil, err
+	}
+	logging.LogSystem(logging.Info, "KV ready node=%s ringID=%s N=%d quorum=%d R=%d W=%d data=%s", selfAddr, ring.Hash(selfAddr), replicationFactor, r.Quorum(), readQuorum, writeQuorum, dir)
+	return &Runtime{Membership: n, Coordinator: coordinator, Transport: grpcTransport, Ring: r, Disk: disk, Self: selfAddr, machines: machines}, nil
+}
+
+// checkQuorumsOverlap requires R + W > N, so every read quorum meets every write
+// quorum in at least one replica.
+func checkQuorumsOverlap(readQuorum, writeQuorum, replicationFactor int) error {
+	if readQuorum+writeQuorum <= replicationFactor {
+		return fmt.Errorf("READ_QUORUM %d + WRITE_QUORUM %d must be greater than REPLICATION_FACTOR %d", readQuorum, writeQuorum, replicationFactor)
+	}
+	return nil
+}
+
+// quorumFromEnv reads a quorum size from the named environment variable; it
+// must be at least 1 and at most the replication factor.
+func quorumFromEnv(name string, replicationFactor int) (int, error) {
+	quorum, err := config.LoadEnvInt(name)
+	if err != nil {
+		return 0, err
+	}
+	if quorum < 1 || quorum > replicationFactor {
+		return 0, fmt.Errorf("invalid %s %d: expected a number from 1 to %d", name, quorum, replicationFactor)
+	}
+	return quorum, nil
 }

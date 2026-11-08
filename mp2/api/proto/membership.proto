@@ -38,7 +38,7 @@ message Protocol {
 enum ConsistencyLevel {
   CONSISTENCY_LEVEL_UNSPECIFIED = 0;
   CONSISTENCY_LEVEL_STRONG = 1;
-  CONSISTENCY_LEVEL_EVENTUAL = 2;
+  CONSISTENCY_LEVEL_EVENTUAL_NORR = 2;
 }
 
 message ConsistencyMode {

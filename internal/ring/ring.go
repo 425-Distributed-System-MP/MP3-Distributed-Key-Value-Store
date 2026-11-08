@@ -10,16 +10,15 @@ import (
 	"strings"
 )
 
-const ReplicationFactor = 5
-
 type Node struct {
 	Addr string `json:"addr"`
 	ID   string `json:"id"`
 }
 
 type Ring struct {
-	nodes  []Node
-	digest string
+	nodes   []Node
+	rfactor int
+	digest  string
 }
 
 func Hash(s string) string {
@@ -27,11 +26,12 @@ func Hash(s string) string {
 	return hex.EncodeToString(h[:])
 }
 
-func New(addresses []string) (*Ring, error) {
-	if len(addresses) < ReplicationFactor {
-		return nil, fmt.Errorf("need at least %d configured nodes", ReplicationFactor)
+// New builds the ring of addresses. Every key is placed on replicationFactor nodes.
+func New(addresses []string, replicationFactor int) (*Ring, error) {
+	if replicationFactor < 1 || len(addresses) < replicationFactor {
+		return nil, fmt.Errorf("need at least %d configured nodes", max(replicationFactor, 1))
 	}
-	r := &Ring{}
+	r := &Ring{rfactor: replicationFactor}
 	seen := make(map[string]bool)
 	for _, addr := range addresses {
 		if addr == "" || seen[addr] {
@@ -45,12 +45,18 @@ func New(addresses []string) (*Ring, error) {
 	for i, n := range r.nodes {
 		canonical[i] = n.Addr
 	}
-	r.digest = Hash(strings.Join(canonical, "\n"))
+	r.digest = Hash(fmt.Sprintf("%d\n%s", replicationFactor, strings.Join(canonical, "\n")))
 	return r, nil
 }
 
 func (r *Ring) Nodes() []Node  { return slices.Clone(r.nodes) }
 func (r *Ring) Digest() string { return r.digest }
+
+func (r *Ring) ReplicationFactor() int { return r.rfactor }
+
+// Quorum is a majority of a key's replicas.
+func (r *Ring) Quorum() int { return r.rfactor/2 + 1 }
+
 func (r *Ring) Contains(addr string) bool {
 	return slices.ContainsFunc(r.nodes, func(n Node) bool { return n.Addr == addr })
 }
@@ -58,7 +64,7 @@ func (r *Ring) Contains(addr string) bool {
 func (r *Ring) Replicas(key string) []Node {
 	id := Hash(key)
 	i, _ := slices.BinarySearchFunc(r.nodes, id, func(n Node, id string) int { return strings.Compare(n.ID, id) })
-	nodes := make([]Node, ReplicationFactor)
+	nodes := make([]Node, r.rfactor)
 	for j := range nodes {
 		nodes[j] = r.nodes[(i+j)%len(r.nodes)]
 	}

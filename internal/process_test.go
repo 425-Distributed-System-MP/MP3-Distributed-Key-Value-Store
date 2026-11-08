@@ -16,8 +16,10 @@ import (
 	"MP3-Distributed-Key-Value-Store/api/pb"
 	"MP3-Distributed-Key-Value-Store/internal/ring"
 	"MP3-Distributed-Key-Value-Store/internal/store"
+	"MP3-Distributed-Key-Value-Store/internal/transport"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 type processConfig struct {
@@ -36,7 +38,7 @@ func TestKVProcessHelper(t *testing.T) {
 	if err := json.Unmarshal([]byte(encoded), &cfg); err != nil {
 		t.Fatal(err)
 	}
-	r, err := ring.New(cfg.Addresses)
+	r, err := ring.New(cfg.Addresses, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +46,7 @@ func TestKVProcessHelper(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := New(Options{Self: cfg.Address, Ring: r, Store: disk, Transport: &GRPCTransport{}, Timeout: 700 * time.Millisecond})
+	c, err := New(Options{Self: cfg.Address, Ring: r, Store: disk, Transport: &transport.GRPC{}, Timeout: 700 * time.Millisecond})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,6 +60,16 @@ func TestKVProcessHelper(t *testing.T) {
 	if err := server.Serve(lis); err != nil {
 		t.Fatal(err)
 	}
+}
+
+// dialKV is a KV client for addr, closed when the test ends.
+func dialKV(t *testing.T, addr string) (pb.KVClient, error) {
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, err
+	}
+	t.Cleanup(func() { conn.Close() })
+	return pb.NewKVClient(conn), nil
 }
 
 type kvProcess struct {
@@ -137,7 +149,7 @@ func TestGRPCQuorumsAndSIGKILLRecovery(t *testing.T) {
 	for _, lis := range listeners {
 		lis.Close()
 	}
-	r, err := ring.New(addresses)
+	r, err := ring.New(addresses, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,9 +159,9 @@ func TestGRPCQuorumsAndSIGKILLRecovery(t *testing.T) {
 		configs[i] = processConfig{Address: addresses[i], Addresses: addresses, Directory: filepath.Join(t.TempDir(), "disk")}
 		processes[i] = startKVProcess(t, configs[i])
 	}
-	transport := &GRPCTransport{}
-	defer transport.Close()
-	client, err := transport.client(addresses[0])
+	grpcTransport := &transport.GRPC{}
+	defer grpcTransport.Close()
+	client, err := dialKV(t, addresses[0])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,11 +172,11 @@ func TestGRPCQuorumsAndSIGKILLRecovery(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	version := fromProto(put.GetRecord()).Version
+	version := transport.FromProto(put.GetRecord()).Version
 	// Wait until asynchronous propagation completes on every fixed replica.
 	for _, addr := range addresses {
 		for {
-			reply, err := transport.Query(ctx, addr, "binary", r.Digest())
+			reply, err := grpcTransport.Query(ctx, addr, "binary", r.Digest())
 			if err == nil && reply.Record.Version == version && bytes.Equal(reply.Record.Value, value) {
 				break
 			}
@@ -176,7 +188,7 @@ func TestGRPCQuorumsAndSIGKILLRecovery(t *testing.T) {
 	}
 	processes[0].kill()
 	processes[1].kill()
-	client, err = transport.client(addresses[4])
+	client, err = dialKV(t, addresses[4])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,15 +208,15 @@ func TestGRPCQuorumsAndSIGKILLRecovery(t *testing.T) {
 		processes[i] = startKVProcess(t, configs[i])
 	}
 	get, err = client.Get(ctx, &pb.OperationRequest{Key: "binary"})
-	if err != nil || !get.GetRecord().GetFound() || !bytes.Equal(get.GetRecord().GetValue(), value) || fromProto(get.GetRecord()).Version != version {
+	if err != nil || !get.GetRecord().GetFound() || !bytes.Equal(get.GetRecord().GetValue(), value) || transport.FromProto(get.GetRecord()).Version != version {
 		t.Fatalf("full-cluster crash recovery: %v", err)
 	}
-	writer, err := transport.client(addresses[0])
+	writer, err := dialKV(t, addresses[0])
 	if err != nil {
 		t.Fatal(err)
 	}
 	put, err = writer.Put(ctx, &pb.OperationRequest{Key: "binary", Value: []byte{}})
-	if err != nil || fromProto(put.GetRecord()).Version.Compare(version) <= 0 {
+	if err != nil || transport.FromProto(put.GetRecord()).Version.Compare(version) <= 0 {
 		t.Fatalf("post-restart version: %v", err)
 	}
 	get, err = client.Get(ctx, &pb.OperationRequest{Key: "binary"})

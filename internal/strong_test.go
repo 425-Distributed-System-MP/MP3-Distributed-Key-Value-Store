@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"MP3-Distributed-Key-Value-Store/internal/replication"
 	"MP3-Distributed-Key-Value-Store/internal/ring"
 	"MP3-Distributed-Key-Value-Store/internal/store"
 
@@ -42,17 +43,17 @@ func (t memoryTransport) deliver(ctx context.Context, addr, key string, write *s
 	}
 	return node, nil
 }
-func (t memoryTransport) Query(ctx context.Context, addr, key, digest string) (Reply, error) {
+func (t memoryTransport) Query(ctx context.Context, addr, key, digest string) (replication.Reply, error) {
 	n, err := t.deliver(ctx, addr, key, nil)
 	if err != nil {
-		return Reply{}, err
+		return replication.Reply{}, err
 	}
 	return n.Query(ctx, key, digest)
 }
-func (t memoryTransport) Update(ctx context.Context, addr, key, digest string, r store.Record) (Reply, error) {
+func (t memoryTransport) Update(ctx context.Context, addr, key, digest string, r store.Record) (replication.Reply, error) {
 	n, err := t.deliver(ctx, addr, key, &r)
 	if err != nil {
-		return Reply{}, err
+		return replication.Reply{}, err
 	}
 	return n.Update(ctx, key, digest, r)
 }
@@ -73,7 +74,7 @@ func newClusterSize(t *testing.T, count int) ([]*Coordinator, *memoryNetwork) {
 	for i := range addresses {
 		addresses[i] = fmt.Sprintf("n%d:1", i)
 	}
-	r, err := ring.New(addresses)
+	r, err := ring.New(addresses, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,6 +101,29 @@ func newClusterSize(t *testing.T, count int) ([]*Coordinator, *memoryNetwork) {
 		}
 	})
 	return nodes, network
+}
+
+// restart replaces the node's coordinator with one over the data directory dir,
+// reopened after the old store closed, as a process restart does.
+func restart(t *testing.T, network *memoryNetwork, old *Coordinator, dir string) *Coordinator {
+	t.Helper()
+	old.opts.Store.Close()
+	disk, err := store.Open(dir, old.opts.Self)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := New(Options{Self: old.opts.Self, Ring: old.opts.Ring, Store: disk, Transport: old.opts.Transport, Timeout: old.opts.Timeout})
+	if err != nil {
+		t.Fatal(err)
+	}
+	network.mu.Lock()
+	network.nodes[old.opts.Self] = c
+	network.mu.Unlock()
+	t.Cleanup(func() {
+		c.WaitForPropagation()
+		c.opts.Store.Close()
+	})
+	return c
 }
 
 func TestNonReplicaCoordinatorAndFixedPlacementWithTenNodes(t *testing.T) {
@@ -267,7 +291,9 @@ func TestAcknowledgesHigherDurableTagsAndRejectsWrongRing(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if acks, err := nodes[0].phase(context.Background(), "k", &lo); err != nil || len(acks) != 3 {
+	group := nodes[0].group
+	acks, _, err := group.Broadcast(context.Background(), group.Addrs("k", false), group.Ring.Quorum(), group.Request("k", &lo))
+	if err != nil || len(acks) != 3 {
 		t.Fatalf("higher tags did not qualify: %v", err)
 	}
 	if _, err := nodes[0].Query(context.Background(), "k", "other-ring"); status.Code(err) != codes.FailedPrecondition {
@@ -279,12 +305,7 @@ func TestInterruptedWriterCannotReuseTagAfterRecovery(t *testing.T) {
 	nodes, network := newCluster(t)
 	writer := nodes[0]
 	dir := t.TempDir()
-	writer.opts.Store.Close()
-	disk, err := store.Open(dir, writer.opts.Self)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writer.opts.Store = disk
+	writer = restart(t, network, writer, dir)
 	// The first write reserves a tag, reaches one replica, and times out.
 	network.setHook(func(ctx context.Context, _, target, _ string, write *store.Record) error {
 		if write != nil && target != nodes[1].opts.Self {
@@ -301,12 +322,7 @@ func TestInterruptedWriterCannotReuseTagAfterRecovery(t *testing.T) {
 	if err != nil || !partial.Found {
 		t.Fatalf("partial write not delivered: %v", err)
 	}
-	writer.opts.Store.Close()
-	disk, err = store.Open(dir, writer.opts.Self)
-	if err != nil {
-		t.Fatal(err)
-	}
-	writer.opts.Store = disk
+	writer = restart(t, network, writer, dir)
 	// Hide that partial copy from the restarted writer's query quorum. Its
 	// durable reservation, rather than a quorum observation, prevents tag reuse.
 	network.setHook(func(_ context.Context, _, target, _ string, write *store.Record) error {

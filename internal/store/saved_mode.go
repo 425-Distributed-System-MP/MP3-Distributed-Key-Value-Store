@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 )
 
-// ModeRecord is the mode and version a node last acted on; saved alongside the records.
+// ModeRecord is the mode and version a node last applied; saved alongside the records.
 type ModeRecord struct {
 	Mode    string `json:"mode"`
 	Version uint64 `json:"version"`
