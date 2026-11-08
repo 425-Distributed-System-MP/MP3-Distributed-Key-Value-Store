@@ -71,8 +71,7 @@ func sorted(values []string) []string {
 	return values
 }
 
-// held is the record replica addr holds for key.
-func held(t *testing.T, e *Eventual, addr, key string) store.Record {
+func recordOn(t *testing.T, e *Eventual, addr, key string) store.Record {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()

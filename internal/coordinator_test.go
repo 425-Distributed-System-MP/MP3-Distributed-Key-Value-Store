@@ -114,8 +114,7 @@ func get(c *Coordinator, key string) (replication.Result, error) {
 	return c.Get(context.Background(), key)
 }
 
-// held is the record replica addr holds for key.
-func held(t *testing.T, c *Coordinator, addr, key string) store.Record {
+func recordOn(t *testing.T, c *Coordinator, addr, key string) store.Record {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()

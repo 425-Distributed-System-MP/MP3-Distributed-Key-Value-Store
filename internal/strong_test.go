@@ -103,8 +103,8 @@ func newClusterSize(t *testing.T, count int) ([]*Coordinator, *memoryNetwork) {
 	return nodes, network
 }
 
-// restart replaces the node's coordinator with one over the data directory dir,
-// reopened after the old store closed, as a process restart does.
+// restart replaces old with a new Coordinator over the same data directory, so
+// only what reached the disk survives.
 func restart(t *testing.T, network *memoryNetwork, old *Coordinator, dir string) *Coordinator {
 	t.Helper()
 	old.opts.Store.Close()

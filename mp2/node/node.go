@@ -18,7 +18,7 @@ import (
 	"google.golang.org/grpc"
 )
 
-// Options configures Start.
+// Options configures New.
 type Options struct {
 	// Port overrides MACHINE_PORT from .env when non-empty.
 	Port string

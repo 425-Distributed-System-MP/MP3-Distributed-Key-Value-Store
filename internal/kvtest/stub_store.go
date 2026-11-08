@@ -8,9 +8,8 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// memStore stands in for the durable store until the fixture can run on it
-// (internal/store needs flock, which Windows lacks). It keeps the newest record
-// per key, as the real store does.
+// memStore is the in-memory store behind each fixture replica. Like the real
+// store, it keeps only the newest record per key.
 type memStore struct {
 	mu      sync.RWMutex
 	records map[string]*pb.Record

@@ -74,7 +74,7 @@ type entry struct {
 }
 
 type Store struct {
-	root    string // the data directory;
+	root    string // the data directory
 	dir     string
 	entries sync.Map // key -> *entry; per-key locks protect both memory and disk
 	lock    *os.File

@@ -29,9 +29,10 @@ type Response[T any] struct {
 type Operation[T any] func(ctx context.Context, replica string) (T, error)
 
 // Broadcast calls every replica and returns once quorum is reached, or ctx is done.
-// ctx only ends the wait: the calls themselves are not cancelled with it.
-// Each call has its own op timeout, so calls still in flight finish after Broadcast returns;
-// their responses, failures included, arrive on the lateResponses channel, which is closed when every replica has answered or timed out.
+// ctx only ends the wait, not the calls. Each call has its own timeout, so calls
+// still in flight finish after Broadcast returns; their responses, failures
+// included, arrive on the returned channel, which closes when every replica has
+// answered or timed out.
 func Broadcast[T any](ctx context.Context, replicas []string, quorum int, timeout time.Duration, operation Operation[T]) ([]Response[T], <-chan Response[T], error) {
 	replicaCount := len(replicas)
 

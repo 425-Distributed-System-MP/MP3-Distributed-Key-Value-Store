@@ -84,10 +84,9 @@ func (s *Strong) Get(ctx context.Context, key string) (replication.Result, error
 	return replication.NewResult(key, latest, acks), nil
 }
 
-// phase sends one request to each of the key's replicas and returns once a
-// majority has answered. Updates continue after that, bounded by Timeout, to
-// propagate to all reachable copies. A majority is sufficient for safety; these
-// extra completions are best effort.
+// phase sends a query, or an update if write is set, to every replica of the key
+// and returns the replies of the first majority. The remaining calls carry on in
+// the background, bounded by Timeout.
 func (s *Strong) phase(ctx context.Context, key string, write *store.Record) ([]replication.Reply, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, status.FromContextError(err).Err()

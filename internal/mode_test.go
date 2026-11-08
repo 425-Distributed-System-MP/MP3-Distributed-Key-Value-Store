@@ -33,7 +33,7 @@ func TestPutsFollowTheMode(t *testing.T) {
 		t.Fatalf("expected the Strong put to succeed, got %v", err)
 	}
 	// Strong reserves small counters; Eventual uses the clock in nanoseconds.
-	if got := held(t, e, addr, "strong"); got.Version.Counter >= 1<<32 {
+	if got := recordOn(t, e, addr, "strong"); got.Version.Counter >= 1<<32 {
 		t.Fatalf("expected a Strong version counter, got %v", got.Version)
 	}
 
@@ -42,7 +42,7 @@ func TestPutsFollowTheMode(t *testing.T) {
 		t.Fatalf("expected the Eventual put to succeed, got %v", err)
 	}
 	e.WaitForPropagation()
-	if got := held(t, e, addr, "eventual"); got.Version.Counter < 1<<32 {
+	if got := recordOn(t, e, addr, "eventual"); got.Version.Counter < 1<<32 {
 		t.Fatalf("expected an Eventual version counter, got %v", got.Version)
 	}
 }

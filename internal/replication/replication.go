@@ -16,7 +16,8 @@ type Reply struct {
 	Record store.Record
 }
 
-// Transport permits deterministic delay/partition tests without changing ABD.
+// Transport sends a request to one replica. Production uses gRPC; tests can
+// substitute their own to delay or drop calls.
 type Transport interface {
 	Query(context.Context, string, string, string) (Reply, error)
 	Update(context.Context, string, string, string, store.Record) (Reply, error)

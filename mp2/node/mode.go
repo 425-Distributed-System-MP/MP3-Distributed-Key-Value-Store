@@ -77,8 +77,7 @@ func (n *Node) RestoreMode(m Mode, version uint64) {
 }
 
 // OnModeChange registers fn to run when this node's mode changes, whether from
-// SetMode or from gossip. It does not run on a node that was down during the
-// switch, so after Start compare Mode() with the mode your data was written in.
+// SetMode or from gossip. Learning the mode for the first time is not a change.
 func (n *Node) OnModeChange(fn func(old, new Mode)) {
 	n.srv.OnConsistencyChange(func(old, new pb.ConsistencyLevel) { fn(toMode(old), toMode(new)) })
 }

@@ -23,7 +23,7 @@ func staleFixture(t *testing.T) (*kvtest.Fixture, store.Record) {
 	}
 	f.Stale(0, "k", &pb.Record{Found: true, Value: []byte("old"), Version: &pb.Version{Counter: 1, Writer: "node-1"}})
 
-	return f, held(t, newEventual(t, f, 1, 1, nil), addrs[2], "k")
+	return f, recordOn(t, newEventual(t, f, 1, 1, nil), addrs[2], "k")
 }
 
 func TestReadRepairBringsStaleReplicasUpToDateAfterOneGet(t *testing.T) {
@@ -36,7 +36,7 @@ func TestReadRepairBringsStaleReplicasUpToDateAfterOneGet(t *testing.T) {
 	e.group.WaitForPropagation()
 
 	for _, addr := range f.Addrs()[:2] {
-		if got := held(t, e, addr, "k"); got.Version != newest.Version || string(got.Value) != "new" {
+		if got := recordOn(t, e, addr, "k"); got.Version != newest.Version || string(got.Value) != "new" {
 			t.Fatalf("expected %s to hold %v new after one get, got %v %q", addr, newest.Version, got.Version, got.Value)
 		}
 	}
@@ -51,7 +51,7 @@ func TestReadRepairDoesNotOverwriteANewerPut(t *testing.T) {
 	f.Stale(0, "k", &pb.Record{Found: true, Value: []byte("newer"), Version: &pb.Version{Counter: math.MaxUint64, Writer: "node-9"}})
 	e.repairReplica(context.Background(), "k", newest, replication.Reply{Node: addr})
 
-	if got := held(t, e, addr, "k"); string(got.Value) != "newer" {
+	if got := recordOn(t, e, addr, "k"); string(got.Value) != "newer" {
 		t.Fatalf("expected the newer put to survive the repair, got %q", got.Value)
 	}
 }
@@ -66,10 +66,10 @@ func TestGetWithoutReadRepairRepairsNothing(t *testing.T) {
 	e.group.WaitForPropagation()
 
 	addrs := f.Addrs()
-	if got := held(t, e, addrs[0], "k"); string(got.Value) != "old" {
+	if got := recordOn(t, e, addrs[0], "k"); string(got.Value) != "old" {
 		t.Fatalf("expected the stale replica to stay stale, got %q", got.Value)
 	}
-	if got := held(t, e, addrs[1], "k"); got.Found {
+	if got := recordOn(t, e, addrs[1], "k"); got.Found {
 		t.Fatalf("expected the replica without the key to stay without it, got %q", got.Value)
 	}
 }
@@ -83,7 +83,7 @@ func TestReadRepairSkipsAKeyNoReplicaHas(t *testing.T) {
 	}
 	e.group.WaitForPropagation()
 
-	if got := held(t, e, f.Addrs()[0], "missing"); got.Found {
+	if got := recordOn(t, e, f.Addrs()[0], "missing"); got.Found {
 		t.Fatalf("expected nothing to be written for a missing key, got %q", got.Value)
 	}
 }

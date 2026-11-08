@@ -48,7 +48,8 @@ func (c *Coordinator) SwitchMode() error {
 	if !known || (mode.String() == c.appliedMode.Mode && version == c.appliedMode.Version) {
 		return nil
 	}
-	if crosses(c.appliedMode, mode) {
+	wasStrong := c.appliedMode.Mode == node.Strong.String()
+	if wasStrong != (mode == node.Strong) {
 		if err := c.opts.Store.Clear(); err != nil {
 			return fmt.Errorf("clear for mode %s: %w", mode, err)
 		}
@@ -59,11 +60,4 @@ func (c *Coordinator) SwitchMode() error {
 	}
 	c.appliedMode = record
 	return nil
-}
-
-// crosses reports whether mode is on the other side of Strong and Eventual from
-// the one the stored data was written in.
-func crosses(appliedMode store.ModeRecord, mode node.Mode) bool {
-	was, _ := node.ParseMode(appliedMode.Mode)
-	return (was == node.Strong) != (mode == node.Strong)
 }
