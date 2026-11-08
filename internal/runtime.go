@@ -80,9 +80,6 @@ func Start(opts node.Options) (*Runtime, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := checkQuorumsOverlap(readQuorum, writeQuorum, replicationFactor); err != nil {
-		return nil, err
-	}
 	disk, err := store.Open(dir, "strong-abd-v1\n"+selfAddr+"\n"+r.Digest()+"\n")
 	if err != nil {
 		return nil, fmt.Errorf("recover KV data: %w", err)
@@ -126,15 +123,6 @@ func Start(opts node.Options) (*Runtime, error) {
 	}
 	logging.LogSystem(logging.Info, "KV ready node=%s ringID=%s N=%d quorum=%d R=%d W=%d data=%s", selfAddr, ring.Hash(selfAddr), replicationFactor, r.Quorum(), readQuorum, writeQuorum, dir)
 	return &Runtime{Membership: n, Coordinator: coordinator, Transport: grpcTransport, Ring: r, Disk: disk, Self: selfAddr, machines: machines}, nil
-}
-
-// checkQuorumsOverlap requires R + W > N, so every read quorum meets every write
-// quorum in at least one replica.
-func checkQuorumsOverlap(readQuorum, writeQuorum, replicationFactor int) error {
-	if readQuorum+writeQuorum <= replicationFactor {
-		return fmt.Errorf("READ_QUORUM %d + WRITE_QUORUM %d must be greater than REPLICATION_FACTOR %d", readQuorum, writeQuorum, replicationFactor)
-	}
-	return nil
 }
 
 // quorumFromEnv reads a quorum size from the named environment variable; it
