@@ -111,3 +111,94 @@ func TestRejectsWrongIdentityConcurrentProcessAndCorruptRecord(t *testing.T) {
 		t.Fatal("served before successfully recovering records")
 	}
 }
+
+func TestClearDeletesRecordsAndCountersOnDiskAndInMemory(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir, "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := Record{Found: true, Value: []byte("v"), Version: Version{Counter: 3, Writer: "w"}}
+	if _, err := s.Update("k", r); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Reserve("k", 5); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WriteMode(ModeRecord{Mode: "strong", Version: 4}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := s.Clear(); err != nil {
+		t.Fatalf("Clear returned error: %v", err)
+	}
+	if got, _ := s.Read("k"); got.Found || len(s.Keys()) != 0 {
+		t.Fatalf("expected nothing after Clear, got %+v and keys %v", got, s.Keys())
+	}
+	if next, err := s.Reserve("k", 0); err != nil || next != 1 {
+		t.Fatalf("expected the writer counter to restart, got %d %v", next, err)
+	}
+	s.Close()
+
+	s, err = Open(dir, "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if got, _ := s.Read("k"); got.Found {
+		t.Fatalf("expected the cleared record to stay gone after a restart, got %+v", got)
+	}
+	if mode, found, err := s.ReadMode(); err != nil || !found || mode.Version != 4 {
+		t.Fatalf("expected Clear to leave the saved mode, got %+v %v %v", mode, found, err)
+	}
+}
+
+func TestClearWhileWritingKeepsMemoryAndDiskTogether(t *testing.T) {
+	dir := t.TempDir()
+	s, err := Open(dir, "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		for i := range 200 {
+			s.Update("k", Record{Found: true, Value: []byte("v"), Version: Version{Counter: uint64(i + 1), Writer: "w"}})
+		}
+	}()
+	for range 20 {
+		if err := s.Clear(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	<-done
+	before, _ := s.Read("k")
+	s.Close()
+
+	s, err = Open(dir, "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if after, _ := s.Read("k"); after.Found != before.Found || after.Version != before.Version {
+		t.Fatalf("expected disk to match memory after Clear, memory %+v disk %+v", before, after)
+	}
+}
+
+func TestModeRecordRoundTrips(t *testing.T) {
+	s, err := Open(t.TempDir(), "id")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if _, found, err := s.ReadMode(); err != nil || found {
+		t.Fatalf("expected no saved mode at first, got found=%v %v", found, err)
+	}
+	want := ModeRecord{Mode: "eventual-norr", Version: 9}
+	if err := s.WriteMode(want); err != nil {
+		t.Fatal(err)
+	}
+	if got, found, err := s.ReadMode(); err != nil || !found || got != want {
+		t.Fatalf("expected %+v, got %+v found=%v %v", want, got, found, err)
+	}
+}
