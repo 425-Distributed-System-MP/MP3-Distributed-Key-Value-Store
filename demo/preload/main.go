@@ -214,7 +214,7 @@ func preloadKey(ctx context.Context, cfg settings, clients map[string]pb.KVClien
 	}
 	verifyCtx, stop := context.WithTimeout(ctx, cfg.VerifyTimeout)
 	defer stop()
-	errors := make(chan error, ring.ReplicationFactor)
+	errors := make(chan error, r.ReplicationFactor())
 	var pending sync.WaitGroup
 	for _, replica := range r.Replicas(key) {
 		pending.Go(func() {
@@ -258,7 +258,7 @@ func preload(ctx context.Context, cfg settings, clients map[string]pb.KVClient, 
 				}
 				count := verified.Add(1)
 				if count%1000 == 0 || count == int64(cfg.Count) {
-					fmt.Fprintf(progress, "Verified %d/%d keys on all %d replicas (%.1fs)\n", count, cfg.Count, ring.ReplicationFactor, time.Since(started).Seconds())
+					fmt.Fprintf(progress, "Verified %d/%d keys on all %d replicas (%.1fs)\n", count, cfg.Count, r.ReplicationFactor(), time.Since(started).Seconds())
 				}
 			}
 		})
@@ -364,7 +364,7 @@ func run() error {
 	for i, machine := range machines {
 		addresses[i] = net.JoinHostPort(machine.Host, cfg.Port)
 	}
-	r, err := ring.New(addresses)
+	r, err := ring.New(addresses, 5)
 	if err != nil {
 		return err
 	}
@@ -380,7 +380,7 @@ func run() error {
 		result.Verified, loadErr = preload(ctx, cfg, clients, r, addresses, os.Stdout)
 	}
 	result.Finished = time.Now().UTC().Format(time.RFC3339Nano)
-	result.Copies = result.Verified * ring.ReplicationFactor
+	result.Copies = result.Verified * int64(r.ReplicationFactor())
 	result.Complete = loadErr == nil && result.Verified == int64(cfg.Count)
 	if loadErr != nil {
 		result.Error = loadErr.Error()

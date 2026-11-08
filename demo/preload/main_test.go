@@ -89,7 +89,7 @@ func cluster(t *testing.T) (*fakeCluster, map[string]pb.KVClient, []string) {
 	for i := 0; i < 5; i++ {
 		addresses = append(addresses, fmt.Sprintf("node-%d:8080", i))
 	}
-	r, err := ring.New(addresses)
+	r, err := ring.New(addresses, 5)
 	if err != nil {
 		t.Fatal(err)
 	}
