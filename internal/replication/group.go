@@ -86,6 +86,15 @@ func (g *Group) Broadcast(ctx context.Context, addrs []string, quorum int, reque
 	return replies, late, nil
 }
 
+// Background runs f in a goroutine that WaitForPropagation waits for.
+func (g *Group) Background(f func()) {
+	g.workers.Add(1)
+	go func() {
+		defer g.workers.Done()
+		f()
+	}()
+}
+
 // WaitForPropagation waits for already-started RPCs, including writes continuing
 // after acknowledgment. Call only after clients have stopped issuing operations.
 func (g *Group) WaitForPropagation() { g.workers.Wait() }

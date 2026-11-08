@@ -194,7 +194,7 @@ func TestModeRecordRoundTrips(t *testing.T) {
 	if _, found, err := s.ReadMode(); err != nil || found {
 		t.Fatalf("expected no saved mode at first, got found=%v %v", found, err)
 	}
-	want := ModeRecord{Mode: "eventual-norr", Version: 9}
+	want := ModeRecord{Mode: "eventual-rr", Version: 9}
 	if err := s.WriteMode(want); err != nil {
 		t.Fatal(err)
 	}

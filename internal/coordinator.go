@@ -87,10 +87,13 @@ func (c *Coordinator) Put(ctx context.Context, key string, value []byte) (replic
 func (c *Coordinator) Get(ctx context.Context, key string) (replication.Result, error) {
 	c.modeLock.RLock()
 	defer c.modeLock.RUnlock()
-	if c.mode() == node.Strong {
+	switch c.mode() {
+	case node.Strong:
 		return c.strong.Get(ctx, key)
+	case node.EventualRR:
+		return c.eventual.Get(ctx, key, true)
 	}
-	return c.eventual.Get(ctx, key)
+	return c.eventual.Get(ctx, key, false)
 }
 
 // Query and Update answer other nodes' coordinators.
@@ -102,7 +105,7 @@ func (c *Coordinator) Update(ctx context.Context, key, digest string, r store.Re
 	return c.replica.Update(ctx, key, digest, r)
 }
 
-// WaitForPropagation waits for background writes. Call it only after
+// WaitForPropagation waits for background writes and repairs. Call it only after
 // clients have stopped.
 func (c *Coordinator) WaitForPropagation() { c.group.WaitForPropagation() }
 

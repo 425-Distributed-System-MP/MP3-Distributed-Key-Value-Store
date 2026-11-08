@@ -44,8 +44,9 @@ func put(e *Eventual, key, value string) (replication.Result, error) {
 	return e.Put(context.Background(), key, []byte(value))
 }
 
+// get without read repair.
 func get(e *Eventual, key string) (replication.Result, error) {
-	return e.Get(context.Background(), key)
+	return e.Get(context.Background(), key, false)
 }
 
 // commonRecord returns the record every replica holds for key, and false if one

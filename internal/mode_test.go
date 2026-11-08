@@ -50,7 +50,9 @@ func TestPutsFollowTheMode(t *testing.T) {
 func TestSwitchingBetweenStrongAndEventualClearsTheStore(t *testing.T) {
 	for _, tc := range []struct{ from, to node.Mode }{
 		{node.Strong, node.EventualNoRR},
+		{node.Strong, node.EventualRR},
 		{node.EventualNoRR, node.Strong},
+		{node.EventualRR, node.Strong},
 	} {
 		e, group := newSwitchCoordinator(t, kvtest.New(t, 5), tc.from)
 		group.set(tc.to, 1)
@@ -63,6 +65,20 @@ func TestSwitchingBetweenStrongAndEventualClearsTheStore(t *testing.T) {
 		if saved, _, _ := e.opts.Store.ReadMode(); saved.Mode != tc.to.String() || saved.Version != 1 {
 			t.Fatalf("%s to %s: expected the new mode to be saved, got %+v", tc.from, tc.to, saved)
 		}
+	}
+}
+
+func TestSwitchingBetweenTheEventualModesKeepsTheStore(t *testing.T) {
+	e, group := newSwitchCoordinator(t, kvtest.New(t, 5), node.EventualNoRR)
+	group.set(node.EventualRR, 1)
+	if err := e.SwitchMode(); err != nil {
+		t.Fatalf("SwitchMode returned error: %v", err)
+	}
+	if keys := e.opts.Store.Keys(); len(keys) != 1 {
+		t.Fatalf("expected the store to be kept, got %v", keys)
+	}
+	if saved, _, _ := e.opts.Store.ReadMode(); saved.Mode != "eventual-rr" {
+		t.Fatalf("expected the new mode to be saved, got %+v", saved)
 	}
 }
 
@@ -98,7 +114,7 @@ func TestRestartWithAStaleSavedModeClears(t *testing.T) {
 
 func TestRestartInTheSameModeKeepsTheData(t *testing.T) {
 	e, _ := newSwitchCoordinator(t, kvtest.New(t, 5), node.Strong)
-	if err := e.opts.Store.WriteMode(store.ModeRecord{Mode: "eventual-norr", Version: 4}); err != nil {
+	if err := e.opts.Store.WriteMode(store.ModeRecord{Mode: "eventual-rr", Version: 4}); err != nil {
 		t.Fatalf("WriteMode returned error: %v", err)
 	}
 

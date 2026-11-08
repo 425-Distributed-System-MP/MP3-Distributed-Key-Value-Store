@@ -9,19 +9,23 @@ const (
 	Strong Mode = iota
 	// EventualNoRR is eventual consistency without read repair.
 	EventualNoRR
+	// EventualRR is eventual consistency that repairs stale replicas after a get.
+	EventualRR
 )
 
 func (m Mode) String() string {
 	switch m {
 	case EventualNoRR:
 		return "eventual-norr"
+	case EventualRR:
+		return "eventual-rr"
 	}
 	return "strong"
 }
 
 // ParseMode is the inverse of Mode.String.
 func ParseMode(name string) (Mode, bool) {
-	for _, m := range []Mode{Strong, EventualNoRR} {
+	for _, m := range []Mode{Strong, EventualNoRR, EventualRR} {
 		if m.String() == name {
 			return m, true
 		}
@@ -33,6 +37,8 @@ func toMode(l pb.ConsistencyLevel) Mode {
 	switch l {
 	case pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR:
 		return EventualNoRR
+	case pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR:
+		return EventualRR
 	}
 	return Strong
 }
@@ -41,6 +47,8 @@ func toLevel(m Mode) pb.ConsistencyLevel {
 	switch m {
 	case EventualNoRR:
 		return pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR
+	case EventualRR:
+		return pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR
 	}
 	return pb.ConsistencyLevel_CONSISTENCY_LEVEL_STRONG
 }

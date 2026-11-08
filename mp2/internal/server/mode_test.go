@@ -79,8 +79,8 @@ func TestSettingTheCurrentLevelIsNotASwitch(t *testing.T) {
 	calls := 0
 	s.OnConsistencyChange(func(old, new pb.ConsistencyLevel) { calls++ })
 
-	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR)
-	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR)
+	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR)
+	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR)
 	if version := s.ConsistencyVersion(); version != 1 || calls != 1 {
 		t.Fatalf("expected one switch at version 1, got version %d and %d callbacks", version, calls)
 	}

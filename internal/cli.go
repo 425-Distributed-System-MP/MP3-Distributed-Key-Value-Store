@@ -245,7 +245,7 @@ func (r *Runtime) modeCommand(args string, _ *bufio.Scanner) {
 	// Names are case-insensitive.
 	mode, ok := node.ParseMode(strings.ToLower(strings.TrimSpace(args)))
 	if !ok {
-		fmt.Println("Usage: consistency_mode [strong|eventual-noRR]")
+		fmt.Println("Usage: consistency_mode [strong|eventual-noRR|eventual-RR]")
 		return
 	}
 	r.Membership.SetMode(mode)

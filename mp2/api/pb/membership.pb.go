@@ -82,6 +82,7 @@ const (
 	ConsistencyLevel_CONSISTENCY_LEVEL_UNSPECIFIED   ConsistencyLevel = 0
 	ConsistencyLevel_CONSISTENCY_LEVEL_STRONG        ConsistencyLevel = 1
 	ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR ConsistencyLevel = 2
+	ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR   ConsistencyLevel = 3
 )
 
 // Enum value maps for ConsistencyLevel.
@@ -90,11 +91,13 @@ var (
 		0: "CONSISTENCY_LEVEL_UNSPECIFIED",
 		1: "CONSISTENCY_LEVEL_STRONG",
 		2: "CONSISTENCY_LEVEL_EVENTUAL_NORR",
+		3: "CONSISTENCY_LEVEL_EVENTUAL_RR",
 	}
 	ConsistencyLevel_value = map[string]int32{
 		"CONSISTENCY_LEVEL_UNSPECIFIED":   0,
 		"CONSISTENCY_LEVEL_STRONG":        1,
 		"CONSISTENCY_LEVEL_EVENTUAL_NORR": 2,
+		"CONSISTENCY_LEVEL_EVENTUAL_RR":   3,
 	}
 )
 
@@ -678,11 +681,12 @@ const file_membership_proto_rawDesc = "" +
 	"\x13MEMBER_STATUS_ALIVE\x10\x01\x12\x1b\n" +
 	"\x17MEMBER_STATUS_SUSPECTED\x10\x02\x12\x18\n" +
 	"\x14MEMBER_STATUS_FAILED\x10\x03\x12\x16\n" +
-	"\x12MEMBER_STATUS_LEFT\x10\x04*x\n" +
+	"\x12MEMBER_STATUS_LEFT\x10\x04*\x9b\x01\n" +
 	"\x10ConsistencyLevel\x12!\n" +
 	"\x1dCONSISTENCY_LEVEL_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18CONSISTENCY_LEVEL_STRONG\x10\x01\x12#\n" +
-	"\x1fCONSISTENCY_LEVEL_EVENTUAL_NORR\x10\x022m\n" +
+	"\x1fCONSISTENCY_LEVEL_EVENTUAL_NORR\x10\x02\x12!\n" +
+	"\x1dCONSISTENCY_LEVEL_EVENTUAL_RR\x10\x032m\n" +
 	"\x11MembershipService\x12)\n" +
 	"\x04Join\x12\x0f.pb.JoinRequest\x1a\x10.pb.JoinResponse\x12-\n" +
 	"\x06Gossip\x12\x11.pb.GossipMessage\x1a\x10.pb.EmptyMessageB\aZ\x05../pbb\x06proto3"

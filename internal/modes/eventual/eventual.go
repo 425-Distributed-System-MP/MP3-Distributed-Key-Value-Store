@@ -1,5 +1,3 @@
-// Package eventual is Eventual-noRR: a put returns after W acks and a get after
-// R answers.
 package eventual
 
 import (
@@ -54,8 +52,9 @@ func (e *Eventual) Put(ctx context.Context, key string, value []byte) (replicati
 }
 
 // Get returns the highest version among the first R answers from the key's up
-// replicas; a replica without the key counts.
-func (e *Eventual) Get(ctx context.Context, key string) (replication.Result, error) {
+// replicas; a replica without the key counts. With repair set (Eventual-RR) the
+// later answers are collected and stale replicas repaired.
+func (e *Eventual) Get(ctx context.Context, key string, repair bool) (replication.Result, error) {
 	if err := replication.CheckKey(key); err != nil {
 		return replication.Result{}, err
 	}
@@ -64,11 +63,14 @@ func (e *Eventual) Get(ctx context.Context, key string) (replication.Result, err
 	}
 
 	addrs := e.group.Addrs(key, true)
-	replies, _, err := e.group.Broadcast(ctx, addrs, e.readQuorum, e.group.Request(key, nil))
+	replies, late, err := e.group.Broadcast(ctx, addrs, e.readQuorum, e.group.Request(key, nil))
 	if err != nil {
 		return replication.Result{}, err
 	}
 	latest := replication.Maximum(replies)
+	if repair {
+		e.group.Background(func() { e.repair(key, latest.Version, addrs, replies, late) })
+	}
 	// An empty value is still a found key, so it is empty bytes, never nil.
 	latest.Value = append([]byte{}, latest.Value...)
 	return replication.NewResult(key, latest, replies), nil
