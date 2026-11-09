@@ -21,6 +21,9 @@ func mergeSummaries(sources []summary) (summary, error) {
 	var clients []clientResult
 	for _, source := range sources {
 		s := source.Settings
+		if s.workload() != cfg.workload() || (s.workload() == "hotspot" && (s.HotKeys != cfg.HotKeys || s.HotProbability != cfg.HotProbability)) {
+			return summary{}, errors.New("summaries have different key distributions")
+		}
 		if s.RunID != cfg.RunID || s.StartAt != cfg.StartAt || s.Seed != cfg.Seed || s.Prefix != cfg.Prefix || s.Keys != cfg.Keys || s.Size != cfg.Size || s.Duration != cfg.Duration || s.Timeout != cfg.Timeout {
 			return summary{}, errors.New("summaries have different trial IDs, schedules, seeds, datasets, or durations/timeouts")
 		}

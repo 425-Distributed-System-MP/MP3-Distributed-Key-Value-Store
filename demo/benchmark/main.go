@@ -7,6 +7,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"math"
 	"net"
 	"os"
 	"os/signal"
@@ -24,18 +25,28 @@ import (
 )
 
 type settings struct {
-	Address  string        `json:"address"`
-	Clients  int           `json:"clients"`
-	Duration time.Duration `json:"duration_ns"`
-	Timeout  time.Duration `json:"rpc_timeout_ns"`
-	Keys     int           `json:"keys"`
-	Size     int           `json:"value_bytes"`
-	Prefix   string        `json:"prefix"`
-	Seed     uint64        `json:"seed"`
-	ClientID string        `json:"client_id"`
-	RunID    string        `json:"run_id"`
-	StartAt  string        `json:"scheduled_start_utc,omitempty"`
-	Output   string        `json:"-"`
+	Address        string        `json:"address"`
+	Clients        int           `json:"clients"`
+	Duration       time.Duration `json:"duration_ns"`
+	Timeout        time.Duration `json:"rpc_timeout_ns"`
+	Keys           int           `json:"keys"`
+	Size           int           `json:"value_bytes"`
+	Prefix         string        `json:"prefix"`
+	Seed           uint64        `json:"seed"`
+	ClientID       string        `json:"client_id"`
+	RunID          string        `json:"run_id"`
+	StartAt        string        `json:"scheduled_start_utc,omitempty"`
+	Output         string        `json:"-"`
+	Workload       string        `json:"workload,omitempty"`
+	HotKeys        int           `json:"hot_keys,omitempty"`
+	HotProbability float64       `json:"hot_probability,omitempty"`
+}
+
+func (s settings) workload() string {
+	if s.Workload == "" {
+		return "uniform"
+	}
+	return s.Workload
 }
 
 func (s settings) validate() error {
@@ -47,6 +58,12 @@ func (s settings) validate() error {
 	}
 	if s.Size < 32 || s.Size > store.MaxValueSize {
 		return errors.New("value-size must be between 32 and 1048576 bytes")
+	}
+	if s.workload() != "uniform" && s.workload() != "hotspot" {
+		return errors.New("workload must be uniform or hotspot")
+	}
+	if s.workload() == "hotspot" && (s.HotKeys < 1 || s.HotKeys >= s.Keys || math.IsNaN(s.HotProbability) || math.IsInf(s.HotProbability, 0) || s.HotProbability <= 0 || s.HotProbability >= 1) {
+		return errors.New("hotspot requires 0 < hot-keys < keys and 0 < hot-probability < 1")
 	}
 	if s.Prefix == "" || strings.ContainsAny(s.Prefix, " \t\r\n") {
 		return errors.New("prefix must be nonempty without whitespace")
@@ -134,6 +151,9 @@ func run(args []string) error {
 	flags.StringVar(&cfg.RunID, "run-id", time.Now().UTC().Format("20060102T150405.000000000Z"), "unique trial label; share across distributed clients")
 	flags.StringVar(&cfg.StartAt, "start-at", "", "optional common future RFC3339 start time for distributed clients")
 	flags.StringVar(&cfg.Output, "output", "", "new result directory; existing directories are never overwritten")
+	flags.StringVar(&cfg.Workload, "workload", "uniform", "key distribution: uniform or hotspot")
+	flags.IntVar(&cfg.HotKeys, "hot-keys", 10, "hotspot: first this many keys form the hot set")
+	flags.Float64Var(&cfg.HotProbability, "hot-probability", 0.99, "hotspot: probability of choosing from the hot set, for both GET and PUT")
 	if err := flags.Parse(args); err != nil {
 		return err
 	}

@@ -26,6 +26,10 @@ type statistics struct {
 	Successful          int64            `json:"successful"`
 	Gets                int64            `json:"get_attempts"`
 	Puts                int64            `json:"put_attempts"`
+	HotGets             int64            `json:"hot_get_attempts,omitempty"`
+	HotPuts             int64            `json:"hot_put_attempts,omitempty"`
+	ColdGets            int64            `json:"cold_get_attempts,omitempty"`
+	ColdPuts            int64            `json:"cold_put_attempts,omitempty"`
 	LatencyNS           int64            `json:"total_latency_ns"`
 	SuccessfulLatencyNS int64            `json:"successful_latency_ns"`
 	Errors              map[string]int64 `json:"errors_by_status"`
@@ -38,6 +42,10 @@ func (s *statistics) add(other statistics) {
 	s.Successful += other.Successful
 	s.Gets += other.Gets
 	s.Puts += other.Puts
+	s.HotGets += other.HotGets
+	s.HotPuts += other.HotPuts
+	s.ColdGets += other.ColdGets
+	s.ColdPuts += other.ColdPuts
 	s.LatencyNS += other.LatencyNS
 	s.SuccessfulLatencyNS += other.SuccessfulLatencyNS
 	if s.Errors == nil {
@@ -99,9 +107,11 @@ func summarize(cfg settings, clients []clientResult) summary {
 }
 
 type requestStream struct {
-	random   *rand.Rand
-	putFirst bool
-	value    []byte
+	random         *rand.Rand
+	putFirst       bool
+	value          []byte
+	hotKeys        int
+	hotProbability float64
 }
 
 func newStream(cfg settings, worker int) *requestStream {
@@ -115,7 +125,11 @@ func newStream(cfg settings, worker int) *requestStream {
 		copy(value[offset:], tag[:])
 	}
 	copy(value[:24], tag[:24])
-	return &requestStream{random: rand.New(rand.NewSource(int64(binary.BigEndian.Uint64(seed[:8])))), value: value}
+	stream := &requestStream{random: rand.New(rand.NewSource(int64(binary.BigEndian.Uint64(seed[:8])))), value: value}
+	if cfg.workload() == "hotspot" {
+		stream.hotKeys, stream.hotProbability = cfg.HotKeys, cfg.HotProbability
+	}
+	return stream
 }
 
 func (s *requestStream) next(sequence uint64, keys int) (int, bool, []byte) {
@@ -127,6 +141,12 @@ func (s *requestStream) next(sequence uint64, keys int) (int, bool, []byte) {
 		put = !put
 	}
 	binary.BigEndian.PutUint64(s.value[24:32], sequence)
+	if s.hotKeys > 0 {
+		if s.random.Float64() < s.hotProbability {
+			return s.random.Intn(s.hotKeys), put, s.value
+		}
+		return s.hotKeys + s.random.Intn(keys-s.hotKeys), put, s.value
+	}
 	return s.random.Intn(keys), put, s.value
 }
 
@@ -145,7 +165,7 @@ func prepareWorker(cfg settings, id int) (*worker, error) {
 	}
 	buffer := bufio.NewWriterSize(file, 1<<20)
 	writer := csv.NewWriter(buffer)
-	if err := writer.Write([]string{"sequence", "operation", "key", "start_offset_ns", "latency_ns", "status", "error"}); err != nil {
+	if err := writer.Write([]string{"sequence", "operation", "key", "start_offset_ns", "latency_ns", "status", "error", "key_group"}); err != nil {
 		file.Close()
 		return nil, err
 	}
@@ -200,6 +220,24 @@ func (w *worker) measure(ctx context.Context, cfg settings, keys []string, clien
 		}
 		result.Stats.Attempts++
 		result.Stats.LatencyNS += int64(latency)
+		keyGroup := "uniform"
+		if cfg.workload() == "hotspot" {
+			if index < cfg.HotKeys {
+				keyGroup = "hot"
+				if put {
+					result.Stats.HotPuts++
+				} else {
+					result.Stats.HotGets++
+				}
+			} else {
+				keyGroup = "cold"
+				if put {
+					result.Stats.ColdPuts++
+				} else {
+					result.Stats.ColdGets++
+				}
+			}
+		}
 		if put {
 			result.Stats.Puts++
 		} else {
@@ -212,7 +250,7 @@ func (w *worker) measure(ctx context.Context, cfg settings, keys []string, clien
 			result.Stats.Errors[code]++
 		}
 		if err := w.csv.Write([]string{strconv.FormatUint(sequence, 10), operation, request.Key,
-			strconv.FormatInt(invoked.Sub(started).Nanoseconds(), 10), strconv.FormatInt(latency.Nanoseconds(), 10), code, message}); err != nil {
+			strconv.FormatInt(invoked.Sub(started).Nanoseconds(), 10), strconv.FormatInt(latency.Nanoseconds(), 10), code, message, keyGroup}); err != nil {
 			result.Error = err.Error()
 			break
 		}
