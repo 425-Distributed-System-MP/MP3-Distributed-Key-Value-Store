@@ -1,202 +1,139 @@
-# MP3-Distributed-Key-Value-Store
+# Distributed Key-Value Store
 
-This repository is the MP3 distributed key-value store project. `cmd/main.go`
-is the entrypoint, with the core implementation and tests in `internal/`,
-replica placement in `internal/ring/`, persistence in `internal/store/`, and
-protocol definitions in `api/`. `mp1/` and `mp2/` retain the earlier projects
-used by MP3.
+A replicated key-value store written in Go. Each key is stored on N of the cluster's nodes (`REPLICATION_FACTOR`, 5 in the examples), chosen by consistent hashing, and any node can serve any request. The cluster runs in one of three consistency modes, which you can change at runtime:
 
-This implementation provides single-key multi-writer ABD registers over **N=5**
-fixed replicas, with **three** distinct qualifying responses in each phase.
-Eventual modes and switching between Strong and Eventual are not implemented yet;
-the CLI rejects those switches explicitly.
+| Mode | Behaviour |
+| --- | --- |
+| `strong` (default) | Linearizable per key (multi-writer ABD). Reads and writes need a majority of the key's N replicas (3 of 5). |
+| `eventual-norr` | A put waits for W replicas and a get for R (`WRITE_QUORUM`, `READ_QUORUM`). A replica that missed a write stays stale. |
+| `eventual-rr` | As `eventual-norr`, and a get also repairs stale replicas in the background. |
 
-## Build and run
+Which nodes are up is tracked by the gossip membership protocol from MP2. The design is in [docs/design.md](docs/design.md).
 
-Run from the repository root with the Go version in `go.mod`:
+## Requirements
+
+- Go (version in `go.mod`), Linux or macOS. The store uses file locks, so it does not build on Windows; use WSL.
+- To use the deploy scripts: `ssh vm1` through `ssh vm10` must each log in to one of the ten VMs (add them to `~/.ssh/config`), and this repo must already be cloned in your home directory on each VM.
+
+## Configuration
+
+Each node reads a `.env` file in the repository root (see `.env.example`):
+
+| Variable | Meaning |
+| --- | --- |
+| `MACHINE_ID` | This node's ID in `config/machines.json`, such as `machine-1`. Unique per node. |
+| `MACHINE_PORT` | Port for gossip and KV traffic. Must be the same on every node. |
+| `INTRODUCER_ID`, `INTRODUCER_PORT` | The node new members contact to join the membership group: its ID and port, the same on every node (`machine-1`, `8080`). |
+| `LOGS_FILE` | Log file path. Unique per node. |
+| `REPLICATION_FACTOR` | Replicas per key (N). |
+| `READ_QUORUM`, `WRITE_QUORUM` | Eventual's R and W. Each is at most N. If R + W is not greater than N, a get can miss the latest put; the node logs a note at startup. |
+| `KV_DATA_DIR` | Optional. Data directory, default `data/mp3/<MACHINE_ID>`. |
+| `KV_TIMEOUT` | Optional. Per-operation timeout, default `5s`. |
+
+`config/machines.json` lists the cluster's nodes and must be identical on every node. It needs at least `REPLICATION_FACTOR` entries.
+
+## Compile
+
+From the repository root:
 
 ```sh
 go build -o mp3-node ./cmd
-./mp3-node
-# Optional port override, identical on every VM:
-./mp3-node 8080
 ```
 
-Use the existing per-VM `.env` configuration:
+Go downloads the dependencies (gRPC, protobuf) on the first build. This produces the `mp3-node` binary. `deploy.sh` runs the same command on each VM.
 
-```dotenv
-MACHINE_ID=machine-1
-MACHINE_PORT=8080
-INTRODUCER_ID=machine-1
-INTRODUCER_PORT=8080
-LOGS_FILE=logs/machine.1.log
-KV_DATA_DIR=data/mp3/machine-1
-KV_TIMEOUT=5s
-```
-
-Change `MACHINE_ID`, `LOGS_FILE`, and `KV_DATA_DIR` for each VM. The last two KV
-settings are optional; their defaults are `data/mp3/<MACHINE_ID>` and `5s`.
-`config/machines.json` must contain exactly the initial cluster's hosts on every
-VM (at least five, normally ten). Every VM must use the same membership/KV port.
-The deploy script updates all ten VMs in parallel. Each VM pulls, builds `./cmd`
-as `mp3-node`, and writes `.env` in that order. The tmux launch script runs only
-after all ten deployments succeed.
-
-To generate `.env` on all ten VMs from the local `.env.example`, run from the
-repository root using your existing `vm1` through `vm10` SSH aliases:
+## Run a node
 
 ```sh
-bash demo/scripts/setup_env.sh
-# Or configure selected VMs:
-bash demo/scripts/setup_env.sh 1 5 10
+cp .env.example .env      # then set MACHINE_ID, LOGS_FILE and KV_DATA_DIR for this node
+./mp3-node
 ```
 
-The repository must already exist on each VM, at `~/MP3-Distributed-Key-Value-Store`
-by default. Set `REPO_DIR` for a different remote path. The script sets
-`MACHINE_ID=machine-i`, `LOGS_FILE=logs/machine.i.log`, and
-`KV_DATA_DIR=data/mp3/machine-i` on VM i. Shared values come from the template;
-`MACHINE_PORT`, `INTRODUCER_ID`, `INTRODUCER_PORT`, and `KV_TIMEOUT` can also be
-overridden through the script's environment. Existing `.env` files are backed
-up as `.env.bak`. The script only configures files; it does not start nodes.
+Run it from the repository root, since it reads `.env` and `config/machines.json` from the current directory. Start it on every node in `machines.json`, in any order; the nodes find each other by gossip. An optional argument overrides `MACHINE_PORT`: `./mp3-node 9000`. The node prints a prompt, and the [commands](#commands) are typed there. Stop it by killing the process.
 
-The configured addresses are the immutable initial membership manifest. Node and
-key IDs are SHA-256 hashes; placement uses the first five clockwise successors,
-including wraparound. The manifest and local address are recorded in the data
-directory and checked on restart. A mismatching configuration fails startup
-instead of silently changing replicas. Keys are never mapped in a global table.
+## Run on the 10 VMs
 
-MP2 starts this fixed group with peers marked suspected until their gossip is
-received. It retains failed nodes and recognizes their restarted runs. Starting
-or recovering a node does not depend on the introducer being available. Gossip
-tracks liveness; KV operations always contact the five fixed replicas, including
-suspected/down ones, so false suspicions cannot change quorum membership.
+```sh
+cd demo/scripts
+./deploy.sh [branch]      # branch defaults to main
+```
 
-Do not delete the data directory between crashes/restarts. To demonstrate
-recovery, force-kill the process with `kill -9 <pid>`, then start the same binary
-on the same VM with the same configuration. A file lock prevents two processes
-from opening one data directory concurrently. Fresh, independent experiments
-should use fresh data directories on **every** node.
+`deploy.sh` stops the nodes, then on each VM pulls the branch, builds `mp3-node`, writes `.env`, and starts the node in a tmux session named `mp3`. The branch must be pushed first. Override the settings it writes through its environment, for example `REPLICATION_FACTOR=5 READ_QUORUM=2 WRITE_QUORUM=4 ./deploy.sh`.
+
+| Script | Does |
+| --- | --- |
+| `run_mp.sh [vm numbers]` | Start the nodes, e.g. `./run_mp.sh 3 5`. All ten by default. |
+| `kill_mp.sh [vm numbers]` | Stop the nodes, same arguments. |
+| `copy_dataset.sh DIR` | Copy `business_1` to `business_20` from `DIR` to `~/dataset` on every VM. |
+| `test1_put_get_replicas.sh`, `test2_failures_strong.sh`, `test3_eventual_rr.sh` | Run the three demo tests against the running cluster (see [Demo tests](#demo-tests)). |
+
+The scripts must be executable: `chmod +x demo/scripts/*.sh`.
+
+To use a node, attach to its session: `ssh -t vm3 tmux attach-session -t mp3`. Detach with Ctrl-b then d; the node keeps running.
 
 ## Commands
 
-Commands run on every VM; the input/output file is local to the initiating VM.
+Type these at the node's prompt. Files are on the local machine.
 
-```text
-put key localfilename
-get key localfilename
-ls key
-liststore
-getfromreplica VMaddress key localfilename
-list_mem_ids
-multiput key machine-1,machine-2,machine-3
-multiput(key, machine-1, machine-2, machine-3)
-consistency_mode strong
+| Command | Does |
+| --- | --- |
+| `put key file` | Store the file's contents (up to 1 MiB) under `key`. |
+| `get key file` | Read `key` into `file`. |
+| `ls key` | Show the key's ID and its replicas. |
+| `liststore` | List the keys this node stores. |
+| `getfromreplica VM key file` | Read `key` from one replica only. |
+| `list_mem_ids` | List all members with their ring IDs and up/down state. |
+| `multiput key VM1,VM2,...` | Have each listed VM put a random 1 KiB value to `key` at the same time. |
+| `consistency_mode strong\|eventual-norr\|eventual-rr` | Change the mode for the whole cluster. |
+
+`VM` is a machine ID, hostname or `host:port`. Switching between `strong` and either eventual mode erases all stored data on every node; switching between the two eventual modes keeps it.
+
+The prompt also has the MP1 and MP2 commands `grep`, `list_mem`, `list_self`, `display_suspects`, `switch`, `display_protocol` and `set_drop_rate`.
+
+Every replica read and write is logged to the terminal and `LOGS_FILE`, as `receivedget`, `respondedget`, `receivedput` and `respondedput` with the key. Use `grep` to search them across nodes. Read repairs are logged as `READ_REPAIR`.
+
+## Failures and restarts
+
+Data survives a crash or a stop (`kill_mp.sh`, or `kill -9 <pid>` to simulate a crash). To restart a node, run `./mp3-node` again from the repo root, or `./run_mp.sh 3` from `demo/scripts` for VM 3. Both reuse the existing `.env` and data directory. If you change `machines.json`, `REPLICATION_FACTOR` or the port, the node refuses to start with `stored node/ring identity differs from configuration`, because its stored data was placed under the old settings. Either restore the old settings, or delete the node's data directory (default `data/mp3/<MACHINE_ID>`) to start empty. Do this on every node.
+
+## Demo
+
+On the VMs after `deploy.sh`, attach to one node (`ssh -t vm1 tmux attach-session -t mp3`) and try:
+
+1. `list_mem_ids`: all ten members are listed as up.
+2. In a second `ssh vm1` session, in the repo directory, run `echo hello > hello.txt`. At the node's prompt, `put k1 hello.txt`. It prints the version and the replicas that acknowledged.
+3. `ls k1` shows the key's five replicas. On one of them, `liststore` lists `k1`. `grep receivedput` (press Enter at the flags prompt) searches the logs of the other nodes and finds their `receivedput k1` lines.
+4. On a different node, `get k1 out.txt` reads it back. `getfromreplica machine-3 k1 out.txt` reads one replica directly.
+5. Stop two of the replicas listed by `ls k1` with `kill_mp.sh`; for machine-2 and machine-3 that is `./kill_mp.sh 2 3`. Strong still works with 3 of the 5 replicas up. Stop a third and `put` and `get` of `k1` time out. Restart them with `run_mp.sh`.
+6. `consistency_mode eventual-rr` on any node. It spreads to all nodes and erases the stored data. Use `ls k1` to find a replica and stop it, `put k1` with a new file, then restart that replica and wait a few seconds for it to be seen as up. It missed the write, so `get k1` repairs it: `grep READ_REPAIR` shows the repair, and `liststore` on that replica now lists `k1`.
+7. `multiput k2 machine-1,machine-2,machine-3` has three nodes write `k2` at once; `get k2` returns the value with the highest version.
+
+## Demo tests
+
+Run these from `demo/scripts` on your own machine, after `deploy.sh` and `copy_dataset.sh`. They log in to `vm1` to `vm10`, type the commands at each node's prompt, and report PASS or FAIL for each check. Everything a TA picks is an environment variable, for example:
+
+```sh
+./test1_put_get_replicas.sh                            # 5 puts, get on another VM, replicas on the ring
+KEY=k3 NEW_FILE=business_6 ./test2_failures_strong.sh  # strong mode: crash 2 replicas, put, restart, crash 2 more, get
+KEY=k3 FILE=business_7 ./test3_eventual_rr.sh          # eventual-RR, R=2 W=2: concurrent puts and read repair
 ```
 
-VM addresses can be configured hostnames, machine IDs, or exact `host:port`
-addresses. `multiput` dispatches concurrently to the requested VMs; each creates
-a temporary random 1 KiB local input file and performs its own full ABD put.
-
-`put` prints the key ID, proposed version, and three durable acknowledging
-replicas. It continues propagation to the other reachable replicas in the
-background, bounded by `KV_TIMEOUT`. An acknowledgment can represent a replica
-already holding a higher durable tag because of a concurrent write.
-
-`get` performs both ABD phases before printing the returned version and writing
-the file. Empty bytes produce an empty file with `OK`; an absent key produces
-`NOT_FOUND` with bottom version `(0,)`. A quorum failure produces an explicit
-error. Failed/absent reads leave an existing output file untouched.
-
-`getfromreplica` queries only the addressed replica's local record, without
-write-back. Use `ls key` to identify the five replicas. `list_mem_ids` includes
-down members and sorts by ring ID. `liststore` excludes writer-only metadata on
-coordinators that do not hold a replica.
-
-The MP3 CLI is managed in `internal/cli.go`. It also provides `list_mem`,
-`list_self`, `display_suspects`, `switch`, `display_protocol`, `set_drop_rate`,
-and MP1 `grep` for membership inspection and debugging. `mode` is an alias for
-`consistency_mode`. The `join` and `leave` commands are excluded because the
-MP3 ring remains fixed after initial setup.
-
-Replica reads and updates emit the following to both the terminal and `LOGS_FILE`:
-
-```text
-2026-10-31 12:00:00.000000: receivedget key
-2026-10-31 12:00:00.001000: respondedget key
-2026-10-31 12:00:00.002000: receivedput key
-2026-10-31 12:00:00.003000: respondedput key
-```
-
-These are per-phase replica messages: a full get includes query and write-back
-messages. MP1 `grep receivedput` can inspect the persisted traces.
-
-## Protocol and persistence
-
-Versions are lexicographically ordered `(counter, writer-address)` pairs.
-
-* A put queries all five replicas, takes the maximum version from the first
-  three qualifying responses, then reserves a greater counter on the initiating
-  VM's disk. It sends its new version/value to all five replicas and returns
-  after three durable acknowledgments of that version or a greater one.
-* A get queries all five replicas, selects the maximum version/value among the
-  first three qualifying responses, then writes it back to all five. It returns
-  only after three durable acknowledgments. Missing values undergo this phase
-  too. This prevents a read from exposing an interrupted write and a later
-  read returning an older value.
-* A replica only advances its version, never overwrites a higher version with
-  a lower one, and rejects different values bearing the same version.
-
-The majority sets intersect, and their durable tags never decrease across
-restarts. Together with unique write tags and read write-back, this gives
-per-key linearizability. Persisted counter reservations prevent one writer from
-reusing a tag for different bytes after an interrupted minority write, even if
-its next query misses that minority copy. Concurrent requests from the same VM
-reserve distinct counters. There is no global data/operation lock: records have
-individual reader/writer locks and a concurrent map indexes them.
-
-Values (up to 1 MiB), versions, and writer reservations use one JSON file per
-key, named by the key's SHA-256 hash. Each change writes and fsyncs a temporary
-file, atomically renames it, and fsyncs the containing directory before becoming
-visible or being acknowledged. JSON uses base64 for arbitrary bytes. Recovery
-loads and validates all committed records before KV requests are enabled.
-Uncommitted temporary files are discarded. A disk error disables that key until
-recovery, rather than acknowledging an uncertain state. No external storage or
-distributed replication library is used.
-
-Both phases need three of the same five replicas. Up to two unavailable replicas
-per key are tolerated; smaller partitions cannot successfully read or write.
-An operation that times out may still take effect, as in other linearizable
-stores with uncertain outcomes. Background propagation is best effort; a
-successful operation guarantees a majority, and does not promise simultaneous
-equality at all five replicas during concurrent writes or failures.
-
-The assignment's [ABD reference](https://muratbuffalo.blogspot.com/2012/05/replicatedfault-tolerant-atomic-storage.html)
-and the MWMR ABD discussion in
-[Tseng et al., SPAA 2023, §2.2](https://arxiv.org/pdf/2304.09382)
-provide protocol background. The implementation uses the two-phase MWMR variant
-for both reads and writes, without fast-read optimizations.
+Run them in order: tests 2 and 3 use the key test 1 stored, and test 3 needs every node running. Crashes use `kill -9` on the node process only. The variables, the order and a practice setup with Docker are in [demo/README.md](demo/README.md).
 
 ## Tests
 
 ```sh
-go test ./...
-go test -race ./...
-go test ./internal -run TestGRPCQuorumsAndSIGKILLRecovery -v
+go test ./...                 # unit and integration tests, all packages
+go test -race ./...           # the same with the race detector
+go test ./internal/modes/eventual -v          # one package
+go test ./internal -run TestGRPCQuorumsAndSIGKILLRecovery -v   # one test
 ```
 
-The tests cover binary/empty/1 MiB values, version monotonicity, wrong ring
-configuration, disk failures, crash recovery, quorum availability, second-phase
-read failures, interrupted writes followed by recovery, delayed stale updates,
-independent-key concurrency, and small concurrent histories checked against an
-independent sequential-register linearizability model.
+The tests use temporary data directories and need no `.env` or running cluster. `TestGRPCQuorumsAndSIGKILLRecovery` starts five real processes on loopback ports, kills and restarts them, and needs permission to open local sockets. The other tests run replicas in-process; they cover both Strong and Eventual, mode switching, and crash recovery of the store.
 
-The gRPC test starts five actual subprocesses on ephemeral loopback ports,
-force-kills replicas, verifies two-failure availability and minority rejection,
-then force-kills/restarts the whole cluster on preserved disks. It requires
-permission to bind local TCP sockets. In a restricted development sandbox, point
-`GOCACHE` at a writable directory and allow local networking for this test.
+Known failure: with `-race`, `TestStrongBinaryEmptyMissingAndLimit` fails. Without `-race` all tests pass.
 
-Regenerate checked-in protobuf bindings only when the schema changes:
+The checked-in protobuf code in `api/` only needs regenerating when `api/proto/kv.proto` changes:
 
 ```sh
 protoc --go_out=. --go_opt=module=MP3-Distributed-Key-Value-Store \
@@ -204,5 +141,16 @@ protoc --go_out=. --go_opt=module=MP3-Distributed-Key-Value-Store \
   api/proto/kv.proto
 ```
 
-The full 10-VM demo and required performance measurements still need to be run
-on the course VMs. LLM transcript export instructions are in [llm_use/README.md](llm_use/README.md).
+## Layout
+
+| Path | Contents |
+| --- | --- |
+| `cmd/` | Entry point. |
+| `internal/` | Coordinator, CLI, mode switching, startup. |
+| `internal/modes/` | The `strong` and `eventual` implementations. |
+| `internal/ring/`, `store/`, `replica/` | Placement, durable storage, the replica-side handlers. |
+| `internal/query/`, `replication/`, `transport/` | Quorum broadcast, replica groups, gRPC. |
+| `api/` | Protobuf definitions and generated code. |
+| `config/` | `.env` and `machines.json` loading. |
+| `mp1/`, `mp2/` | Earlier projects: log grep and gossip membership. |
+| `demo/scripts/` | VM deployment scripts. |
