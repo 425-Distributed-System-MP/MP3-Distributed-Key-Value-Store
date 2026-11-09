@@ -337,8 +337,8 @@ func run() error {
 	flag.IntVar(&cfg.Workers, "workers", 10, "concurrent clients, each issuing one put at a time")
 	flag.StringVar(&cfg.Machines, "machines", "config/machines.json", "cluster membership manifest")
 	flag.StringVar(&cfg.Port, "port", "8080", "common membership/KV port on all VMs")
-	flag.DurationVar(&cfg.Timeout, "timeout", 10*time.Second, "timeout for each RPC and cluster readiness")
-	flag.DurationVar(&cfg.VerifyTimeout, "verify-timeout", 30*time.Second, "maximum replica-verification time per key")
+	flag.DurationVar(&cfg.Timeout, "timeout", 15*time.Second, "timeout for each RPC and cluster readiness")
+	flag.DurationVar(&cfg.VerifyTimeout, "verify-timeout", 45*time.Second, "maximum replica-verification time per key")
 	flag.StringVar(&cfg.Manifest, "manifest", filepath.Join("demo", "test-results", "preload-"+time.Now().UTC().Format("20060102T150405.000000000Z")+".json"), "write settings, verification counts, and completion status here")
 	flag.Parse()
 	if flag.NArg() != 0 {
