@@ -1,0 +1,34 @@
+{
+  "stage": "preload",
+  "mode": "strong",
+  "round": 1,
+  "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+  "nodes": 10,
+  "replication_factor": 5,
+  "quorum": 3,
+  "keys": 100000,
+  "value_bytes": 1024,
+  "key_prefix": "bench",
+  "preload_seed": 425,
+  "workload_seed": 425,
+  "preload_workers": 5,
+  "server_timeout": "5s",
+  "preload_rpc_timeout": "10s",
+  "preload_verify_timeout": "30s",
+  "formal_clients": [
+    1,
+    2,
+    4,
+    8,
+    10
+  ],
+  "formal_seconds_per_client": 180,
+  "repetitions_authorized": 1,
+  "client_allocation": "one client on each of vm1 through vmC",
+  "previous_attempt": {
+    "workers": 10,
+    "verified_keys": 13877,
+    "result": "DeadlineExceeded; preserved separately"
+  },
+  "scripts_modified": false
+}

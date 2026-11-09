@@ -1,0 +1,36 @@
+{
+  "settings": {
+    "requested_keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "rrbench",
+    "seed": 425,
+    "workers": 15,
+    "put_retries": 0,
+    "resume": false,
+    "machines_file": "config/machines.json",
+    "port": "8080"
+  },
+  "started_utc": "2026-11-09T05:12:08.240369588Z",
+  "finished_utc": "2026-11-09T05:12:38.290859686Z",
+  "complete": false,
+  "verified_keys": 3314,
+  "verified_replica_copies": 16570,
+  "coordinators": [
+    "fa26-cs425-7601.cs.illinois.edu:8080",
+    "fa26-cs425-7602.cs.illinois.edu:8080",
+    "fa26-cs425-7603.cs.illinois.edu:8080",
+    "fa26-cs425-7604.cs.illinois.edu:8080",
+    "fa26-cs425-7605.cs.illinois.edu:8080",
+    "fa26-cs425-7606.cs.illinois.edu:8080",
+    "fa26-cs425-7607.cs.illinois.edu:8080",
+    "fa26-cs425-7608.cs.illinois.edu:8080",
+    "fa26-cs425-7609.cs.illinois.edu:8080",
+    "fa26-cs425-7610.cs.illinois.edu:8080"
+  ],
+  "ring_digest": "1ec92038d57961a3912343e401f4d909bec1984b9dfdb1210c866351a56270d0",
+  "key_format": "rrbench-%06d",
+  "value_format": "preload-v1: big-endian index/seed + SHA-256 expansion",
+  "rpc_timeout": "10s",
+  "per_key_verification_timeout": "30s",
+  "error": "verify \"rrbench-000006\" at fa26-cs425-7608.cs.illinois.edu:8080: context deadline exceeded"
+}

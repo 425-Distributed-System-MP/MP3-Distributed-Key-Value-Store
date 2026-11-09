@@ -1,0 +1,3 @@
+READY: clients=1 coordinator=127.0.0.1:8080 duration=3m0s seed=426 start-at=2026-11-09T05:26:46Z
+Result: demo/test-results/readrepair-rr-20261109T051526Z/r2/vm6/summary.json
+Successful throughput: 72.935 ops/s; mean latency (all attempts): 13.685 ms; failed: 0

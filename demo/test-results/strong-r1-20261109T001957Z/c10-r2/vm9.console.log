@@ -1,0 +1,3 @@
+READY: clients=1 coordinator=127.0.0.1:8080 duration=3m0s seed=426 start-at=2026-11-09T01:34:08Z
+Result: demo/test-results/strong-r1-20261109T001957Z/c10-r2/vm9/summary.json
+Successful throughput: 26.574 ops/s; mean latency (all attempts): 37.610 ms; failed: 0

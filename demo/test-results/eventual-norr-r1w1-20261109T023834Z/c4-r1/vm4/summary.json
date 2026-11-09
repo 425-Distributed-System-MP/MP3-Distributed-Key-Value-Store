@@ -1,0 +1,49 @@
+{
+  "settings": {
+    "address": "127.0.0.1:8080",
+    "clients": 1,
+    "duration_ns": 180000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "bench",
+    "seed": 425,
+    "client_id": "vm4",
+    "run_id": "eventual-norr-r1w1-20261109T023834Z-c4-r1",
+    "scheduled_start_utc": "2026-11-09T03:12:52Z"
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T03:12:52.000561099Z",
+  "finished_utc": "2026-11-09T03:15:52.001428855Z",
+  "elapsed_seconds": 180.000867756,
+  "successful_ops_per_second": 99.9272960416072,
+  "mean_latency_ms_all_attempts": 9.974310520375827,
+  "mean_latency_ms_successful": 9.974310520375827,
+  "statistics": {
+    "attempts": 17987,
+    "successful": 17987,
+    "get_attempts": 8994,
+    "put_attempts": 8993,
+    "total_latency_ns": 179407923330,
+    "successful_latency_ns": 179407923330,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm4/1",
+      "started_utc": "2026-11-09T03:12:52.000561099Z",
+      "finished_utc": "2026-11-09T03:15:52.001428855Z",
+      "elapsed_seconds": 180.000867756,
+      "complete": true,
+      "statistics": {
+        "attempts": 17987,
+        "successful": 17987,
+        "get_attempts": 8994,
+        "put_attempts": 8993,
+        "total_latency_ns": 179407923330,
+        "successful_latency_ns": 179407923330,
+        "errors_by_status": {}
+      }
+    }
+  ]
+}

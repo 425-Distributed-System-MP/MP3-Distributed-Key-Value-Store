@@ -1,0 +1,17 @@
+Preloading 100000 keys, 1024 bytes each, seed=425, workers=10, nodes=10
+Verified 1000/100000 keys on all 5 replicas (6.2s)
+Verified 2000/100000 keys on all 5 replicas (13.6s)
+Verified 3000/100000 keys on all 5 replicas (21.8s)
+Verified 4000/100000 keys on all 5 replicas (31.0s)
+Verified 5000/100000 keys on all 5 replicas (38.8s)
+Verified 6000/100000 keys on all 5 replicas (45.8s)
+Verified 7000/100000 keys on all 5 replicas (52.7s)
+Verified 8000/100000 keys on all 5 replicas (60.8s)
+Verified 9000/100000 keys on all 5 replicas (68.7s)
+Verified 10000/100000 keys on all 5 replicas (75.1s)
+Verified 11000/100000 keys on all 5 replicas (83.7s)
+Verified 12000/100000 keys on all 5 replicas (91.9s)
+Verified 13000/100000 keys on all 5 replicas (100.6s)
+Manifest: demo/test-results/strong-r1-20261109T001957Z/preload-manifest.json
+preload incomplete: verified 13877/100000 keys: put "bench-013865" through fa26-cs425-7608.cs.illinois.edu:8080: rpc error: code = DeadlineExceeded desc = stream terminated by RST_STREAM with error code: CANCEL
+exit status 1

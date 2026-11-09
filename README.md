@@ -120,6 +120,17 @@ KEY=k3 FILE=business_7 ./test3_eventual_rr.sh          # eventual-RR, R=2 W=2: c
 
 Run them in order: tests 2 and 3 use the key test 1 stored, and test 3 needs every node running. Crashes use `kill -9` on the node process only. The variables, the order and a practice setup with Docker are in [demo/README.md](demo/README.md).
 
+## Benchmarks
+
+For the performance experiments, preload 100,000 keys with 1 KiB values once the cluster is running, then run the workload:
+
+```sh
+bash demo/scripts/preload.sh      # puts bench-000000 .. bench-099999 and verifies every replica; ends with PRELOAD COMPLETE
+bash demo/scripts/benchmark.sh -clients 4 -duration 3m -client-id vm1 -run-id strong-c4-r1 -output demo/test-results/strong-c4-r1
+```
+
+Do not preload before the demo tests, which expect an empty store. The options, the experiment runners and the plots are described in [demo/benchmark/README.md](demo/benchmark/README.md) and [demo/plots/README.md](demo/plots/README.md).
+
 ## Tests
 
 ```sh

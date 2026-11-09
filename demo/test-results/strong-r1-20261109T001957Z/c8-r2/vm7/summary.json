@@ -1,0 +1,49 @@
+{
+  "settings": {
+    "address": "127.0.0.1:8080",
+    "clients": 1,
+    "duration_ns": 180000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "bench",
+    "seed": 426,
+    "client_id": "vm7",
+    "run_id": "strong-r1-20261109T001957Z-c8-r2",
+    "scheduled_start_utc": "2026-11-09T01:30:20Z"
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T01:30:20.000490963Z",
+  "finished_utc": "2026-11-09T01:33:20.083539663Z",
+  "elapsed_seconds": 180.0830487,
+  "successful_ops_per_second": 40.220331965092946,
+  "mean_latency_ms_all_attempts": 24.835909154217866,
+  "mean_latency_ms_successful": 24.835909154217866,
+  "statistics": {
+    "attempts": 7243,
+    "successful": 7243,
+    "get_attempts": 3621,
+    "put_attempts": 3622,
+    "total_latency_ns": 179886490004,
+    "successful_latency_ns": 179886490004,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm7/1",
+      "started_utc": "2026-11-09T01:30:20.000490963Z",
+      "finished_utc": "2026-11-09T01:33:20.083539663Z",
+      "elapsed_seconds": 180.0830487,
+      "complete": true,
+      "statistics": {
+        "attempts": 7243,
+        "successful": 7243,
+        "get_attempts": 3621,
+        "put_attempts": 3622,
+        "total_latency_ns": 179886490004,
+        "successful_latency_ns": 179886490004,
+        "errors_by_status": {}
+      }
+    }
+  ]
+}
