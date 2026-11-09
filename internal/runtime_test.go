@@ -2,34 +2,21 @@ package mp3
 
 import "testing"
 
-// Eventual permits small quorums independently, including R=W=1 and R=W=2.
-func TestQuorumFromEnv(t *testing.T) {
-	for _, name := range []string{"READ_QUORUM", "WRITE_QUORUM"} {
-		for _, tc := range []struct {
-			value   string
-			want    int
-			wantErr bool
-		}{
-			{"1", 1, false},
-			{"2", 2, false},
-			{"3", 3, false},
-			{"5", 5, false},
-			{"0", 0, true},
-			{"-1", 0, true},
-			{"6", 0, true},
-			{"", 0, true},
-			{"invalid", 0, true},
-		} {
-			t.Run(name+"/"+tc.value, func(t *testing.T) {
-				t.Setenv(name, tc.value)
-				got, err := quorumFromEnv(name, 5)
-				if (err != nil) != tc.wantErr {
-					t.Fatalf("%s=%q: got error %v, wantErr=%t", name, tc.value, err, tc.wantErr)
-				}
-				if got != tc.want {
-					t.Fatalf("%s=%q: got %d, want %d", name, tc.value, got, tc.want)
-				}
-			})
+func TestQuorumsMustOverlap(t *testing.T) {
+	for _, tc := range []struct {
+		r, w, n int
+		ok      bool
+	}{
+		{3, 3, 5, true},
+		{1, 5, 5, true},
+		{5, 1, 5, true},
+		{2, 4, 5, true},
+		{2, 2, 5, false},
+		{2, 3, 5, false},
+		{1, 1, 5, false},
+	} {
+		if err := checkQuorumsOverlap(tc.r, tc.w, tc.n); (err == nil) != tc.ok {
+			t.Errorf("R=%d W=%d N=%d: expected ok=%v, got %v", tc.r, tc.w, tc.n, tc.ok, err)
 		}
 	}
 }
