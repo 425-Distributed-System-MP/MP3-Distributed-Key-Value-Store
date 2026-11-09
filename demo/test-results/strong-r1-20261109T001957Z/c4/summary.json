@@ -1,0 +1,103 @@
+{
+  "settings": {
+    "address": "multiple coordinators",
+    "clients": 4,
+    "duration_ns": 180000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "bench",
+    "seed": 425,
+    "client_id": "merged",
+    "run_id": "strong-r1-20261109T001957Z-c4",
+    "scheduled_start_utc": "2026-11-09T01:08:12Z"
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T01:08:12.000190207Z",
+  "finished_utc": "2026-11-09T01:11:12.023195503Z",
+  "elapsed_seconds": 180.023005296,
+  "successful_ops_per_second": 169.42279099191157,
+  "mean_latency_ms_all_attempts": 23.58469160452459,
+  "mean_latency_ms_successful": 23.58469160452459,
+  "statistics": {
+    "attempts": 30500,
+    "successful": 30500,
+    "get_attempts": 15249,
+    "put_attempts": 15251,
+    "total_latency_ns": 719333093938,
+    "successful_latency_ns": 719333093938,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm1/1",
+      "started_utc": "2026-11-09T01:08:12.000190207Z",
+      "finished_utc": "2026-11-09T01:11:12.003749263Z",
+      "elapsed_seconds": 180.003559056,
+      "complete": true,
+      "statistics": {
+        "attempts": 8204,
+        "successful": 8204,
+        "get_attempts": 4102,
+        "put_attempts": 4102,
+        "total_latency_ns": 179816716548,
+        "successful_latency_ns": 179816716548,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm2/1",
+      "started_utc": "2026-11-09T01:08:12.000421915Z",
+      "finished_utc": "2026-11-09T01:11:12.015055256Z",
+      "elapsed_seconds": 180.014633341,
+      "complete": true,
+      "statistics": {
+        "attempts": 8581,
+        "successful": 8581,
+        "get_attempts": 4290,
+        "put_attempts": 4291,
+        "total_latency_ns": 179786291178,
+        "successful_latency_ns": 179786291178,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm3/1",
+      "started_utc": "2026-11-09T01:08:12.000223127Z",
+      "finished_utc": "2026-11-09T01:11:12.016005377Z",
+      "elapsed_seconds": 180.01578225,
+      "complete": true,
+      "statistics": {
+        "attempts": 8233,
+        "successful": 8233,
+        "get_attempts": 4116,
+        "put_attempts": 4117,
+        "total_latency_ns": 179820490597,
+        "successful_latency_ns": 179820490597,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm4/1",
+      "started_utc": "2026-11-09T01:08:12.000370614Z",
+      "finished_utc": "2026-11-09T01:11:12.023195503Z",
+      "elapsed_seconds": 180.022824889,
+      "complete": true,
+      "statistics": {
+        "attempts": 5482,
+        "successful": 5482,
+        "get_attempts": 2741,
+        "put_attempts": 2741,
+        "total_latency_ns": 179909595615,
+        "successful_latency_ns": 179909595615,
+        "errors_by_status": {}
+      }
+    }
+  ],
+  "source_summaries": [
+    "demo/test-results/strong-r1-20261109T001957Z/c4/vm1/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c4/vm2/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c4/vm3/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c4/vm4/summary.json"
+  ]
+}

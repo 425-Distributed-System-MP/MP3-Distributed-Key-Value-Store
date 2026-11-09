@@ -1,0 +1,3 @@
+READY: clients=1 coordinator=127.0.0.1:8080 duration=10s seed=425 start-at=2026-11-09T04:57:21Z
+Result: demo/test-results/readrepair-norr-20261109T044210Z/smoke/vm5/summary.json
+Successful throughput: 62.149 ops/s; mean latency (all attempts): 16.066 ms; failed: 0

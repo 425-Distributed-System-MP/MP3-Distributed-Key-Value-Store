@@ -1,0 +1,205 @@
+{
+  "settings": {
+    "address": "multiple coordinators",
+    "clients": 10,
+    "duration_ns": 180000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "bench",
+    "seed": 425,
+    "client_id": "merged",
+    "run_id": "strong-r1-20261109T001957Z-c10",
+    "scheduled_start_utc": "2026-11-09T01:15:38Z"
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T01:15:38.000209003Z",
+  "finished_utc": "2026-11-09T01:18:38.039780382Z",
+  "elapsed_seconds": 180.039571379,
+  "successful_ops_per_second": 338.5700128761247,
+  "mean_latency_ms_all_attempts": 29.504856482790863,
+  "mean_latency_ms_successful": 29.504856482790863,
+  "statistics": {
+    "attempts": 60956,
+    "successful": 60956,
+    "get_attempts": 30475,
+    "put_attempts": 30481,
+    "total_latency_ns": 1798498031765,
+    "successful_latency_ns": 1798498031765,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm1/1",
+      "started_utc": "2026-11-09T01:15:38.000209003Z",
+      "finished_utc": "2026-11-09T01:18:38.014906859Z",
+      "elapsed_seconds": 180.014697856,
+      "complete": true,
+      "statistics": {
+        "attempts": 7131,
+        "successful": 7131,
+        "get_attempts": 3565,
+        "put_attempts": 3566,
+        "total_latency_ns": 179820933228,
+        "successful_latency_ns": 179820933228,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm2/1",
+      "started_utc": "2026-11-09T01:15:38.000344922Z",
+      "finished_utc": "2026-11-09T01:18:38.03017031Z",
+      "elapsed_seconds": 180.029825388,
+      "complete": true,
+      "statistics": {
+        "attempts": 8230,
+        "successful": 8230,
+        "get_attempts": 4115,
+        "put_attempts": 4115,
+        "total_latency_ns": 179830614905,
+        "successful_latency_ns": 179830614905,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm3/1",
+      "started_utc": "2026-11-09T01:15:38.000298466Z",
+      "finished_utc": "2026-11-09T01:18:38.008113425Z",
+      "elapsed_seconds": 180.007814959,
+      "complete": true,
+      "statistics": {
+        "attempts": 7197,
+        "successful": 7197,
+        "get_attempts": 3598,
+        "put_attempts": 3599,
+        "total_latency_ns": 179806008993,
+        "successful_latency_ns": 179806008993,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm4/1",
+      "started_utc": "2026-11-09T01:15:38.000245176Z",
+      "finished_utc": "2026-11-09T01:18:38.000630315Z",
+      "elapsed_seconds": 180.000385139,
+      "complete": true,
+      "statistics": {
+        "attempts": 4734,
+        "successful": 4734,
+        "get_attempts": 2367,
+        "put_attempts": 2367,
+        "total_latency_ns": 179882761542,
+        "successful_latency_ns": 179882761542,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm5/1",
+      "started_utc": "2026-11-09T01:15:38.000324086Z",
+      "finished_utc": "2026-11-09T01:18:38.013836875Z",
+      "elapsed_seconds": 180.013512789,
+      "complete": true,
+      "statistics": {
+        "attempts": 6705,
+        "successful": 6705,
+        "get_attempts": 3352,
+        "put_attempts": 3353,
+        "total_latency_ns": 179829940072,
+        "successful_latency_ns": 179829940072,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm6/1",
+      "started_utc": "2026-11-09T01:15:38.000305764Z",
+      "finished_utc": "2026-11-09T01:18:38.013833228Z",
+      "elapsed_seconds": 180.013527464,
+      "complete": true,
+      "statistics": {
+        "attempts": 7855,
+        "successful": 7855,
+        "get_attempts": 3927,
+        "put_attempts": 3928,
+        "total_latency_ns": 179788508233,
+        "successful_latency_ns": 179788508233,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm7/1",
+      "started_utc": "2026-11-09T01:15:38.000269358Z",
+      "finished_utc": "2026-11-09T01:18:38.00780387Z",
+      "elapsed_seconds": 180.007534512,
+      "complete": true,
+      "statistics": {
+        "attempts": 7098,
+        "successful": 7098,
+        "get_attempts": 3549,
+        "put_attempts": 3549,
+        "total_latency_ns": 179791927282,
+        "successful_latency_ns": 179791927282,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm8/1",
+      "started_utc": "2026-11-09T01:15:38.00036622Z",
+      "finished_utc": "2026-11-09T01:18:38.036673931Z",
+      "elapsed_seconds": 180.036307711,
+      "complete": true,
+      "statistics": {
+        "attempts": 3554,
+        "successful": 3554,
+        "get_attempts": 1777,
+        "put_attempts": 1777,
+        "total_latency_ns": 179915447054,
+        "successful_latency_ns": 179915447054,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm9/1",
+      "started_utc": "2026-11-09T01:15:38.000255201Z",
+      "finished_utc": "2026-11-09T01:18:38.039780382Z",
+      "elapsed_seconds": 180.039525181,
+      "complete": true,
+      "statistics": {
+        "attempts": 3595,
+        "successful": 3595,
+        "get_attempts": 1797,
+        "put_attempts": 1798,
+        "total_latency_ns": 179955663692,
+        "successful_latency_ns": 179955663692,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm10/1",
+      "started_utc": "2026-11-09T01:15:38.000659944Z",
+      "finished_utc": "2026-11-09T01:18:38.02985141Z",
+      "elapsed_seconds": 180.029191466,
+      "complete": true,
+      "statistics": {
+        "attempts": 4857,
+        "successful": 4857,
+        "get_attempts": 2428,
+        "put_attempts": 2429,
+        "total_latency_ns": 179876226764,
+        "successful_latency_ns": 179876226764,
+        "errors_by_status": {}
+      }
+    }
+  ],
+  "source_summaries": [
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm1/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm2/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm3/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm4/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm5/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm6/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm7/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm8/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm9/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c10/vm10/summary.json"
+  ]
+}

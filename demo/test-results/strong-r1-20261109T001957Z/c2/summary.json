@@ -1,0 +1,69 @@
+{
+  "settings": {
+    "address": "multiple coordinators",
+    "clients": 2,
+    "duration_ns": 180000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "bench",
+    "seed": 425,
+    "client_id": "merged",
+    "run_id": "strong-r1-20261109T001957Z-c2",
+    "scheduled_start_utc": "2026-11-09T01:04:39Z"
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T01:04:39.000248259Z",
+  "finished_utc": "2026-11-09T01:07:39.013184907Z",
+  "elapsed_seconds": 180.012936648,
+  "successful_ops_per_second": 104.57026228514195,
+  "mean_latency_ms_all_attempts": 19.099522680620485,
+  "mean_latency_ms_successful": 19.099522680620485,
+  "statistics": {
+    "attempts": 18824,
+    "successful": 18824,
+    "get_attempts": 9412,
+    "put_attempts": 9412,
+    "total_latency_ns": 359529414940,
+    "successful_latency_ns": 359529414940,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm1/1",
+      "started_utc": "2026-11-09T01:04:39.000248259Z",
+      "finished_utc": "2026-11-09T01:07:39.002171773Z",
+      "elapsed_seconds": 180.001923514,
+      "complete": true,
+      "statistics": {
+        "attempts": 9309,
+        "successful": 9309,
+        "get_attempts": 4655,
+        "put_attempts": 4654,
+        "total_latency_ns": 179779850380,
+        "successful_latency_ns": 179779850380,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm2/1",
+      "started_utc": "2026-11-09T01:04:39.000343309Z",
+      "finished_utc": "2026-11-09T01:07:39.013184907Z",
+      "elapsed_seconds": 180.012841598,
+      "complete": true,
+      "statistics": {
+        "attempts": 9515,
+        "successful": 9515,
+        "get_attempts": 4757,
+        "put_attempts": 4758,
+        "total_latency_ns": 179749564560,
+        "successful_latency_ns": 179749564560,
+        "errors_by_status": {}
+      }
+    }
+  ],
+  "source_summaries": [
+    "demo/test-results/strong-r1-20261109T001957Z/c2/vm1/summary.json",
+    "demo/test-results/strong-r1-20261109T001957Z/c2/vm2/summary.json"
+  ]
+}

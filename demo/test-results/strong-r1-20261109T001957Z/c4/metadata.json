@@ -1,0 +1,17 @@
+{
+  "trial": "strong-r1-20261109T001957Z-c4",
+  "clients": 4,
+  "duration_seconds": 180,
+  "seed": 425,
+  "start_at": "2026-11-09T01:08:12Z",
+  "mode": "strong",
+  "N": 5,
+  "allocation": [
+    "vm1",
+    "vm2",
+    "vm3",
+    "vm4"
+  ],
+  "actual_start_skew_seconds": 0.000231,
+  "valid": true
+}

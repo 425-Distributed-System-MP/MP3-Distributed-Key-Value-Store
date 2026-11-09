@@ -1,0 +1,30 @@
+{
+  "trial": "eventual-norr-r2w2-20261109T034407Z-c10-r1",
+  "clients": 10,
+  "duration_seconds": 180,
+  "seed": 425,
+  "start_at": "2026-11-09T04:17:02Z",
+  "mode": "eventual-noRR",
+  "N": 5,
+  "R": 2,
+  "W": 2,
+  "revision": "335f5489d31d9ae1c32c24854b9335b40b2f15cb",
+  "binary": "/tmp/mp3-benchmark-eventual",
+  "server_timeout": "5s",
+  "benchmark_sha256": "4a95eb05c7fc8b1cc43fb94e80199fc104413cda45e3e79a7b647fa7168eb904",
+  "ring_digest": "1ec92038d57961a3912343e401f4d909bec1984b9dfdb1210c866351a56270d0",
+  "allocation": [
+    "vm1",
+    "vm2",
+    "vm3",
+    "vm4",
+    "vm5",
+    "vm6",
+    "vm7",
+    "vm8",
+    "vm9",
+    "vm10"
+  ],
+  "actual_start_skew_seconds": 0.015605,
+  "valid": true
+}

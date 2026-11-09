@@ -1,0 +1,60 @@
+{
+  "settings": {
+    "address": "127.0.0.1:8080",
+    "clients": 1,
+    "duration_ns": 10000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "rrbench",
+    "seed": 425,
+    "client_id": "vm8",
+    "run_id": "readrepair-rr-20261109T051526Z-smoke",
+    "scheduled_start_utc": "2026-11-09T05:22:41Z",
+    "workload": "hotspot",
+    "hot_keys": 10,
+    "hot_probability": 0.99
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T05:22:41.003919506Z",
+  "finished_utc": "2026-11-09T05:22:51.004776775Z",
+  "elapsed_seconds": 10.000857269,
+  "successful_ops_per_second": 90.99219952081089,
+  "mean_latency_ms_all_attempts": 10.967844203296703,
+  "mean_latency_ms_successful": 10.967844203296703,
+  "statistics": {
+    "attempts": 910,
+    "successful": 910,
+    "get_attempts": 455,
+    "put_attempts": 455,
+    "hot_get_attempts": 452,
+    "hot_put_attempts": 451,
+    "cold_get_attempts": 3,
+    "cold_put_attempts": 4,
+    "total_latency_ns": 9980738225,
+    "successful_latency_ns": 9980738225,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm8/1",
+      "started_utc": "2026-11-09T05:22:41.003919506Z",
+      "finished_utc": "2026-11-09T05:22:51.004776775Z",
+      "elapsed_seconds": 10.000857269,
+      "complete": true,
+      "statistics": {
+        "attempts": 910,
+        "successful": 910,
+        "get_attempts": 455,
+        "put_attempts": 455,
+        "hot_get_attempts": 452,
+        "hot_put_attempts": 451,
+        "cold_get_attempts": 3,
+        "cold_put_attempts": 4,
+        "total_latency_ns": 9980738225,
+        "successful_latency_ns": 9980738225,
+        "errors_by_status": {}
+      }
+    }
+  ]
+}

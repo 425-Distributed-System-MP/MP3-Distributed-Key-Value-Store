@@ -1,0 +1,55 @@
+{
+  "settings": {
+    "address": "multiple coordinators",
+    "clients": 1,
+    "duration_ns": 10000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "bench",
+    "seed": 425,
+    "client_id": "merged",
+    "run_id": "eventual-norr-r2w2-20261109T034407Z-smoke",
+    "scheduled_start_utc": "2026-11-09T04:01:33Z",
+    "workload": "uniform",
+    "hot_keys": 10,
+    "hot_probability": 0.99
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T04:01:33.000352874Z",
+  "finished_utc": "2026-11-09T04:01:43.001003357Z",
+  "elapsed_seconds": 10.000650483,
+  "successful_ops_per_second": 125.69182396052747,
+  "mean_latency_ms_all_attempts": 7.9335799697692915,
+  "mean_latency_ms_successful": 7.9335799697692915,
+  "statistics": {
+    "attempts": 1257,
+    "successful": 1257,
+    "get_attempts": 628,
+    "put_attempts": 629,
+    "total_latency_ns": 9972510022,
+    "successful_latency_ns": 9972510022,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm1/1",
+      "started_utc": "2026-11-09T04:01:33.000352874Z",
+      "finished_utc": "2026-11-09T04:01:43.001003357Z",
+      "elapsed_seconds": 10.000650483,
+      "complete": true,
+      "statistics": {
+        "attempts": 1257,
+        "successful": 1257,
+        "get_attempts": 628,
+        "put_attempts": 629,
+        "total_latency_ns": 9972510022,
+        "successful_latency_ns": 9972510022,
+        "errors_by_status": {}
+      }
+    }
+  ],
+  "source_summaries": [
+    "demo/test-results/eventual-norr-r2w2-20261109T034407Z/smoke/vm1/summary.json"
+  ]
+}
