@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // LoadDotEnv reads simple KEY=VALUE lines from the given file and sets them as process environment variables
@@ -23,62 +25,56 @@ func LoadDotEnv(path string) error {
 	return nil
 }
 
-// LoadMachineIDFromEnv returns this process's own machine ID, as set by the
-// MACHINE_ID env var. This ID must match an "id" entry in config/machines.json.
-func LoadMachineIDFromEnv() (string, error) {
-	id := os.Getenv("MACHINE_ID")
-	if id == "" {
-		return "", fmt.Errorf("MACHINE_ID environment variable is not set")
+// LoadEnvVar returns the value of the named environment variable or an error if
+// it is missing from the process environment.
+func LoadEnvVar(name string) (string, error) {
+	value := os.Getenv(name)
+	if value == "" {
+		return "", fmt.Errorf("%s environment variable is not set", name)
 	}
-	return id, nil
+	return value, nil
 }
 
-// LoadIntroducerIDFromEnv returns the machine ID of the well-known introducer,
-// as set by the INTRODUCER_ID env var. Every machine (including the
-// introducer itself) reads this so it can tell whether it is the introducer.
-func LoadIntroducerIDFromEnv() (string, error) {
-	id := os.Getenv("INTRODUCER_ID")
-	if id == "" {
-		return "", fmt.Errorf("INTRODUCER_ID environment variable is not set")
+// LoadEnvVarOr returns the value of the named environment variable, or fallback
+// if it is not set.
+func LoadEnvVarOr(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
 	}
-	return id, nil
+	return fallback
 }
 
-// LoadIntroducerPortFromEnv returns the port the introducer's membership
-// service listens on, as set by the INTRODUCER_PORT env var. Joiners dial the
-// introducer at this port.
-func LoadIntroducerPortFromEnv() (string, error) {
-	port := os.Getenv("INTRODUCER_PORT")
-	if port == "" {
-		return "", fmt.Errorf("INTRODUCER_PORT environment variable is not set")
+// LoadEnvInt returns the named environment variable as a number, or an error if
+// it is missing or not a number.
+func LoadEnvInt(name string) (int, error) {
+	text, err := LoadEnvVar(name)
+	if err != nil {
+		return 0, err
 	}
-	return port, nil
+	value, err := strconv.Atoi(text)
+	if err != nil {
+		return 0, fmt.Errorf("invalid %s %q: expected a number", name, text)
+	}
+	return value, nil
 }
 
-// LoadLogsFileFromEnv returns the path of this machine's log file, as set by
-// the LOGS_FILE env var. The membership service writes its log there and the
-// log querier searches it.
-func LoadLogsFileFromEnv() (string, error) {
-	path := os.Getenv("LOGS_FILE")
-	if path == "" {
-		return "", fmt.Errorf("LOGS_FILE environment variable is not set")
+// LoadEnvDuration returns the named environment variable as a positive duration,
+// or fallback if it is not set.
+func LoadEnvDuration(name string, fallback time.Duration) (time.Duration, error) {
+	text := os.Getenv(name)
+	if text == "" {
+		return fallback, nil
 	}
-	return path, nil
-}
-
-// LoadMachinePortFromEnv returns the port this machine's membership service
-// listens on, as set by the MACHINE_PORT env var.
-func LoadMachinePortFromEnv() (string, error) {
-	port := os.Getenv("MACHINE_PORT")
-	if port == "" {
-		return "", fmt.Errorf("MACHINE_PORT environment variable is not set")
+	value, err := time.ParseDuration(text)
+	if err != nil || value <= 0 {
+		return 0, fmt.Errorf("invalid %s %q: expected a positive duration such as 5s", name, text)
 	}
-	return port, nil
+	return value, nil
 }
 
 // Self returns this machine's entry, named by the MACHINE_ID env var.
 func Self(machines []Machine) (*Machine, error) {
-	id, err := LoadMachineIDFromEnv()
+	id, err := LoadEnvVar("MACHINE_ID")
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +87,7 @@ func Self(machines []Machine) (*Machine, error) {
 
 // Introducer returns the introducer's entry, named by the INTRODUCER_ID env var.
 func Introducer(machines []Machine) (*Machine, error) {
-	id, err := LoadIntroducerIDFromEnv()
+	id, err := LoadEnvVar("INTRODUCER_ID")
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +99,7 @@ func Introducer(machines []Machine) (*Machine, error) {
 }
 
 func (m *Machine) IsIntroducer() bool {
-	introducerId, err := LoadIntroducerIDFromEnv()
+	introducerId, err := LoadEnvVar("INTRODUCER_ID")
 
 	if err != nil {
 		log.Fatalf("failed to load introducer ID: %v", err)

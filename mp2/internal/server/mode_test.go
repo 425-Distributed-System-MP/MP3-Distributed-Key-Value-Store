@@ -27,8 +27,8 @@ func TestFirstModeLearnedDoesNotFireCallbackButChangesDo(t *testing.T) {
 	s.OnConsistencyChange(func(old, new pb.ConsistencyLevel) { gotOld, gotNew = old, new; calls++ })
 
 	// A restarted node joining an Eventual group: learning Eventual is not a switch.
-	s.AddInfoFromIntroducer(nil, nil, nil, &pb.ConsistencyMode{Level: pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL, Version: 1})
-	if level := s.ConsistencyLevel(); level != pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL || calls != 0 {
+	s.AddInfoFromIntroducer(nil, nil, nil, &pb.ConsistencyMode{Level: pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR, Version: 1})
+	if level := s.ConsistencyLevel(); level != pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR || calls != 0 {
 		t.Fatalf("expected Eventual to be learned with no callback, got %v calls=%d", level, calls)
 	}
 
@@ -38,7 +38,7 @@ func TestFirstModeLearnedDoesNotFireCallbackButChangesDo(t *testing.T) {
 			t.Fatalf("Gossip returned error: %v", err)
 		}
 	}
-	if calls != 1 || gotOld != pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL || gotNew != pb.ConsistencyLevel_CONSISTENCY_LEVEL_STRONG {
+	if calls != 1 || gotOld != pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR || gotNew != pb.ConsistencyLevel_CONSISTENCY_LEVEL_STRONG {
 		t.Fatalf("expected one Eventual -> Strong callback, got %d calls (%v -> %v)", calls, gotOld, gotNew)
 	}
 }
@@ -61,15 +61,46 @@ func TestUnspecifiedModeIsNeverAdopted(t *testing.T) {
 
 func TestStaleConsistencyModeIsIgnored(t *testing.T) {
 	s := newTestServer()
-	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL)
+	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR)
 	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_STRONG)
 
-	stale := &pb.ConsistencyMode{Level: pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL, Version: 1}
+	stale := &pb.ConsistencyMode{Level: pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR, Version: 1}
 	if _, err := s.Gossip(context.Background(), &pb.GossipMessage{SenderNodeId: senderID, ConsistencyMode: stale}); err != nil {
 		t.Fatalf("Gossip returned error: %v", err)
 	}
 
 	if level := s.ConsistencyLevel(); level != pb.ConsistencyLevel_CONSISTENCY_LEVEL_STRONG {
 		t.Fatal("expected the older switch to lose to the newer one")
+	}
+}
+
+func TestSettingTheCurrentLevelIsNotASwitch(t *testing.T) {
+	s := newTestServer()
+	calls := 0
+	s.OnConsistencyChange(func(old, new pb.ConsistencyLevel) { calls++ })
+
+	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR)
+	s.SetConsistencyLevel(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR)
+	if version := s.ConsistencyVersion(); version != 1 || calls != 1 {
+		t.Fatalf("expected one switch at version 1, got version %d and %d callbacks", version, calls)
+	}
+}
+
+func TestRestoredConsistencyIsReplacedByANewerGroupMode(t *testing.T) {
+	s := newTestServer()
+	var gotOld, gotNew pb.ConsistencyLevel
+	s.OnConsistencyChange(func(old, new pb.ConsistencyLevel) { gotOld, gotNew = old, new })
+
+	s.RestoreConsistency(pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR, 3)
+	if level, version := s.ConsistencyLevel(), s.ConsistencyVersion(); level != pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR || version != 3 {
+		t.Fatalf("expected the restored mode, got %v at version %d", level, version)
+	}
+
+	newer := &pb.ConsistencyMode{Level: pb.ConsistencyLevel_CONSISTENCY_LEVEL_STRONG, Version: 4}
+	if _, err := s.Gossip(context.Background(), &pb.GossipMessage{SenderNodeId: senderID, ConsistencyMode: newer}); err != nil {
+		t.Fatalf("Gossip returned error: %v", err)
+	}
+	if gotOld != pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR || gotNew != pb.ConsistencyLevel_CONSISTENCY_LEVEL_STRONG {
+		t.Fatalf("expected a change from the restored mode, got %v -> %v", gotOld, gotNew)
 	}
 }

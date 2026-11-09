@@ -10,9 +10,14 @@ import (
 	"strings"
 	"sync"
 
+	"MP3-Distributed-Key-Value-Store/internal/kv"
+	"MP3-Distributed-Key-Value-Store/internal/replication"
 	"MP3-Distributed-Key-Value-Store/internal/ring"
 	"MP3-Distributed-Key-Value-Store/internal/store"
 	"MP3-Distributed-Key-Value-Store/mp2/node"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // Command handles one CLI command and may read further input from the scanner.
@@ -95,14 +100,14 @@ func (r *Runtime) putCommand(args string, _ *bufio.Scanner) {
 	}
 	result, err := r.Coordinator.Put(context.Background(), a[0], value)
 	if err != nil {
-		fmt.Println("put ERROR:", err)
+		fmt.Printf("put %s: %v\n", outcome(err), err)
 		return
 	}
 	printPut(a[0], result)
 }
 
-func printPut(key string, result Result) {
-	fmt.Printf("put %s completed OK keyID=%s version=%s durable acknowledgers=%s\n", key, result.KeyID, result.Record.Version, strings.Join(result.Acknowledgers, ","))
+func printPut(key string, result replication.Result) {
+	fmt.Printf("put %s completed %s keyID=%s version=%s durable acknowledgers=%s\n", key, kv.OK, result.KeyID, result.Record.Version, strings.Join(result.Acknowledgers, ","))
 }
 
 func (r *Runtime) getCommand(args string, _ *bufio.Scanner) {
@@ -117,18 +122,18 @@ func (r *Runtime) getCommand(args string, _ *bufio.Scanner) {
 
 func writeGet(command, path string, record store.Record, err error) {
 	if err != nil {
-		fmt.Printf("%s ERROR: %v\n", command, err)
+		fmt.Printf("%s %s: %v\n", command, outcome(err), err)
 		return
 	}
 	if !record.Found {
-		fmt.Printf("%s completed NOT_FOUND version=%s\n", command, record.Version)
+		fmt.Printf("%s completed %s version=%s\n", command, kv.NotFound, record.Version)
 		return
 	}
 	if err := os.WriteFile(path, record.Value, 0o644); err != nil {
 		fmt.Printf("%s ERROR writing output: %v\n", command, err)
 		return
 	}
-	fmt.Printf("%s completed OK version=%s bytes=%d\n", command, record.Version, len(record.Value))
+	fmt.Printf("%s completed %s version=%s bytes=%d\n", command, kv.OK, record.Version, len(record.Value))
 }
 
 func (r *Runtime) resolveNode(text string) (string, error) {
@@ -224,7 +229,7 @@ func (r *Runtime) multiputCommand(args string, _ *bufio.Scanner) {
 			<-start
 			result, err := r.Transport.DemoPut(ctx, addr, a[0])
 			if err != nil {
-				fmt.Printf("multiput VM=%s ERROR: %v\n", addr, err)
+				fmt.Printf("multiput VM=%s %s: %v\n", addr, outcome(err), err)
 				return
 			}
 			fmt.Printf("multiput VM=%s ", addr)
@@ -237,15 +242,29 @@ func (r *Runtime) multiputCommand(args string, _ *bufio.Scanner) {
 }
 
 func (r *Runtime) modeCommand(args string, _ *bufio.Scanner) {
-	mode := strings.TrimSpace(args)
-	if mode != "" && mode != "strong" {
-		fmt.Println("consistency_mode ERROR: only strong is implemented")
+	// Names are case-insensitive.
+	mode, ok := node.ParseMode(strings.ToLower(strings.TrimSpace(args)))
+	if !ok {
+		fmt.Println("Usage: consistency_mode [strong|eventual-noRR|eventual-RR]")
 		return
 	}
+	r.Membership.SetMode(mode)
 	current, known := r.Membership.Mode()
-	if !known || current != node.Strong {
-		fmt.Println("consistency_mode ERROR: membership is not in strong mode")
+	if !known {
+		fmt.Println("consistency_mode ERROR: membership has not learned the mode yet")
 		return
 	}
-	fmt.Println("consistency_mode completed strong (N=5, quorum=3)")
+	if current != node.Strong {
+		fmt.Printf("consistency_mode completed %s (N=%d, R=%d, W=%d)\n", current, r.Ring.ReplicationFactor(), r.Coordinator.opts.ReadQuorum, r.Coordinator.opts.WriteQuorum)
+		return
+	}
+	fmt.Printf("consistency_mode completed strong (N=%d, quorum=%d)\n", r.Ring.ReplicationFactor(), r.Ring.Quorum())
+}
+
+// outcome is the status of a put or get that failed with err.
+func outcome(err error) kv.Status {
+	if status.Code(err) == codes.DeadlineExceeded {
+		return kv.Timeout
+	}
+	return kv.Error
 }

@@ -33,6 +33,7 @@ func (s *MembershipServer) BootstrapFixedGroup(addresses []string) error {
 	s.fixedGroup = true
 	s.members[membership.ToNodeKey(s.selfID)] = membership.NewMemberEntry(s.selfID)
 	s.lastHeartbeatTime[membership.ToNodeKey(s.selfID)] = time.Now()
-	s.consistency = initialConsistency(true) // MP3 currently implements Strong only.
+	// Every node starts in Strong at version 0.
+	s.consistency = initialConsistency(true)
 	return nil
 }

@@ -18,14 +18,10 @@ import (
 	"google.golang.org/grpc"
 )
 
-// Options configures Start.
+// Options configures New.
 type Options struct {
 	// Port overrides MACHINE_PORT from .env when non-empty.
 	Port string
-
-	// Register is called with the node's gRPC server before it starts
-	// serving, so other services share the membership port.
-	Register func(*grpc.Server)
 
 	// FixedPeers bootstraps MP3's immutable group via gossip. Recovery then
 	// works while the introducer is down, and failed members are retained.
@@ -42,19 +38,22 @@ type Member struct {
 
 // Node is a running membership node.
 type Node struct {
-	srv *server.MembershipServer
+	srv   *server.MembershipServer
+	grpc  *grpc.Server
+	lis   net.Listener
+	self  *config.Machine
+	port  string
+	joins bool
 }
 
-// Start brings up a node: .env, logging, machines.json, the gRPC listener
-// with the membership service, MP1's querier, the join, and the gossip and
-// failure detection loops. Any failure, including a failed join, is returned
-// with a nil node. Once Start, returns the node runs until the process is killed.
-func Start(opts Options) (*Node, error) {
+// New builds a node without serving it: the membership state and a gRPC server
+// with the membership service. Register other services on GRPCServer, then Run.
+func New(opts Options) (*Node, error) {
 	if err := config.LoadDotEnv(".env"); err != nil {
 		logging.LogSystem(logging.Error, "failed to load .env file: %v", err)
 	}
 
-	if logsFile, err := config.LoadLogsFileFromEnv(); err != nil {
+	if logsFile, err := config.LoadEnvVar("LOGS_FILE"); err != nil {
 		logging.LogSystem(logging.Error, "%v; logging to the terminal only", err)
 	} else if err := logging.Setup(logsFile); err != nil {
 		logging.LogSystem(logging.Error, "%v; logging to the terminal only", err)
@@ -75,14 +74,14 @@ func Start(opts Options) (*Node, error) {
 		return nil, fmt.Errorf("failed to find the introducer: %w", err)
 	}
 
-	introducerPort, err := config.LoadIntroducerPortFromEnv()
+	introducerPort, err := config.LoadEnvVar("INTRODUCER_PORT")
 	if err != nil {
 		return nil, fmt.Errorf("failed to load introducer port: %w", err)
 	}
 
 	selfPortStr := opts.Port
 	if selfPortStr == "" {
-		if selfPortStr, err = config.LoadMachinePortFromEnv(); err != nil {
+		if selfPortStr, err = config.LoadEnvVar("MACHINE_PORT"); err != nil {
 			return nil, fmt.Errorf("failed to load this machine's port: %w", err)
 		}
 	}
@@ -106,13 +105,26 @@ func Start(opts Options) (*Node, error) {
 
 	grpcServer := grpc.NewServer()
 	pb.RegisterMembershipServiceServer(grpcServer, membershipServer)
-	if opts.Register != nil {
-		opts.Register(grpcServer)
-	}
 
+	return &Node{srv: membershipServer, grpc: grpcServer, lis: lis, self: self, port: selfPortStr, joins: len(opts.FixedPeers) == 0}, nil
+}
+
+// GRPCServer is the node's gRPC server.
+func (n *Node) GRPCServer() *grpc.Server {
+	return n.grpc
+}
+
+// Close releases the listener of a node that was built but never run.
+func (n *Node) Close() error {
+	return n.lis.Close()
+}
+
+// Run starts serving, MP1's querier, the join and the gossip and failure
+// detection loops. A failed join is returned.
+func (n *Node) Run() error {
 	go func() {
-		logging.LogSystem(logging.Info, "membership service for %s listening on %s:%s", self.ID, self.Host, selfPortStr)
-		if err := grpcServer.Serve(lis); err != nil {
+		logging.LogSystem(logging.Info, "membership service for %s listening on %s:%s", n.self.ID, n.self.Host, n.port)
+		if err := n.grpc.Serve(n.lis); err != nil {
 			logging.Fatal("membership service stopped serving: %v", err)
 		}
 	}()
@@ -120,16 +132,15 @@ func Start(opts Options) (*Node, error) {
 	// MP1's log query service, on its own fixed port.
 	go querier.RunServer()
 
-	if len(opts.FixedPeers) == 0 {
-		if err := membershipServer.JoinGroup(); err != nil {
-			grpcServer.Stop()
-			return nil, fmt.Errorf("failed to join the group: %w", err)
+	if n.joins {
+		if err := n.srv.JoinGroup(); err != nil {
+			n.grpc.Stop()
+			return fmt.Errorf("failed to join the group: %w", err)
 		}
 	}
 
-	membershipServer.StartBackgroundLoops(context.Background())
-
-	return &Node{srv: membershipServer}, nil
+	n.srv.StartBackgroundLoops(context.Background())
+	return nil
 }
 
 // Self returns this node's own entry in the membership list.

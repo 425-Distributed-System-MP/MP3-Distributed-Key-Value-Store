@@ -1,38 +1,54 @@
 package node
 
-import (
-	"bufio"
-	"fmt"
-	"strings"
-
-	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
-)
+import "MP3-Distributed-Key-Value-Store/mp2/api/pb"
 
 // Mode is the group-wide consistency mode. Strong is the default.
 type Mode int
 
 const (
 	Strong Mode = iota
-	Eventual
+	// EventualNoRR is eventual consistency without read repair.
+	EventualNoRR
+	// EventualRR is eventual consistency that repairs stale replicas after a get.
+	EventualRR
 )
 
 func (m Mode) String() string {
-	if m == Eventual {
-		return "eventual"
+	switch m {
+	case EventualNoRR:
+		return "eventual-norr"
+	case EventualRR:
+		return "eventual-rr"
 	}
 	return "strong"
 }
 
+// ParseMode is the inverse of Mode.String.
+func ParseMode(name string) (Mode, bool) {
+	for _, m := range []Mode{Strong, EventualNoRR, EventualRR} {
+		if m.String() == name {
+			return m, true
+		}
+	}
+	return Strong, false
+}
+
 func toMode(l pb.ConsistencyLevel) Mode {
-	if l == pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL {
-		return Eventual
+	switch l {
+	case pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR:
+		return EventualNoRR
+	case pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR:
+		return EventualRR
 	}
 	return Strong
 }
 
 func toLevel(m Mode) pb.ConsistencyLevel {
-	if m == Eventual {
-		return pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL
+	switch m {
+	case EventualNoRR:
+		return pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_NORR
+	case EventualRR:
+		return pb.ConsistencyLevel_CONSISTENCY_LEVEL_EVENTUAL_RR
 	}
 	return pb.ConsistencyLevel_CONSISTENCY_LEVEL_STRONG
 }
@@ -49,28 +65,19 @@ func (n *Node) Mode() (Mode, bool) {
 	return toMode(level), level != pb.ConsistencyLevel_CONSISTENCY_LEVEL_UNSPECIFIED
 }
 
-// OnModeChange registers fn to run when this node's mode changes, whether from
-// SetMode or from gossip. It does not run on a node that was down during the
-// switch, so after Start compare Mode() with the mode your data was written in.
-func (n *Node) OnModeChange(fn func(old, new Mode)) {
-	n.srv.OnConsistencyChange(func(old, new pb.ConsistencyLevel) { fn(toMode(old), toMode(new)) })
+// ModeVersion is the version of the current mode; it grows with every switch.
+func (n *Node) ModeVersion() uint64 {
+	return n.srv.ConsistencyVersion()
 }
 
-// modeCommand is a temporary command for testing the group-wide mode.
-func (n *Node) modeCommand(args string, _ *bufio.Scanner) {
-	switch strings.TrimSpace(args) {
-	case "":
-	case "strong":
-		n.SetMode(Strong)
-	case "eventual":
-		n.SetMode(Eventual)
-	default:
-		fmt.Println("Usage: mode [strong|eventual]")
-		return
-	}
-	if mode, known := n.Mode(); known {
-		fmt.Println("consistency mode:", mode)
-	} else {
-		fmt.Println("consistency mode: unknown")
-	}
+// RestoreMode sets the mode and version a restarted node last applied, before
+// Run. OnModeChange then runs only if the group's mode differs.
+func (n *Node) RestoreMode(m Mode, version uint64) {
+	n.srv.RestoreConsistency(toLevel(m), version)
+}
+
+// OnModeChange registers fn to run when this node's mode changes, whether from
+// SetMode or from gossip. Learning the mode for the first time is not a change.
+func (n *Node) OnModeChange(fn func(old, new Mode)) {
+	n.srv.OnConsistencyChange(func(old, new pb.ConsistencyLevel) { fn(toMode(old), toMode(new)) })
 }

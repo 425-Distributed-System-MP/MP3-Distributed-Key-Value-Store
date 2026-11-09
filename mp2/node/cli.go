@@ -57,7 +57,6 @@ func (n *Node) Commands() map[string]Command {
 		"switch":           func(args string, _ *bufio.Scanner) { n.switchProtocol(args) },
 		"display_protocol": func(string, *bufio.Scanner) { n.displayProtocol() },
 		"set_drop_rate":    func(args string, _ *bufio.Scanner) { n.setDropRate(args) },
-		"mode":             n.modeCommand,
 	}
 }
 

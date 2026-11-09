@@ -22,6 +22,10 @@ func initialConsistency(isIntroducer bool) *pb.ConsistencyMode {
 func (s *MembershipServer) SetConsistencyLevel(level pb.ConsistencyLevel) {
 	s.mu.Lock()
 	prev := s.consistency
+	if isSet(prev) && prev.GetLevel() == level {
+		s.mu.Unlock()
+		return
+	}
 	s.consistency = &pb.ConsistencyMode{Level: level, Version: prev.GetVersion() + 1}
 	current := cloneConsistencyMode(s.consistency)
 	onChange := s.onModeChange
@@ -39,6 +43,22 @@ func (s *MembershipServer) ConsistencyLevel() pb.ConsistencyLevel {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	return s.consistency.GetLevel()
+}
+
+// ConsistencyVersion returns the version of the current mode; it grows with every
+// switch.
+func (s *MembershipServer) ConsistencyVersion() uint64 {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.consistency.GetVersion()
+}
+
+// RestoreConsistency sets the mode a restarted node last applied, before it
+// serves. It runs no callback; gossip replaces it with any later version.
+func (s *MembershipServer) RestoreConsistency(level pb.ConsistencyLevel, version uint64) {
+	s.mu.Lock()
+	s.consistency = &pb.ConsistencyMode{Level: level, Version: version}
+	s.mu.Unlock()
 }
 
 // OnConsistencyChange registers fn to run, outside the server's lock, each

@@ -74,6 +74,7 @@ type entry struct {
 }
 
 type Store struct {
+	root    string // the data directory
 	dir     string
 	entries sync.Map // key -> *entry; per-key locks protect both memory and disk
 	lock    *os.File
@@ -93,7 +94,7 @@ func Open(dir, identity string) (*Store, error) {
 		lock.Close()
 		return nil, fmt.Errorf("data directory already in use: %w", err)
 	}
-	s := &Store{dir: filepath.Join(dir, "records"), lock: lock}
+	s := &Store{root: dir, dir: filepath.Join(dir, "records"), lock: lock}
 	ok := false
 	defer func() {
 		if !ok {
@@ -142,6 +143,27 @@ func Open(dir, identity string) (*Store, error) {
 	}
 	ok = true
 	return s, nil
+}
+
+// Clear deletes every record and writer counter, key by key under that key's
+// lock. A key whose file cannot be removed keeps its data, and Clear returns the
+// error after the rest.
+func (s *Store) Clear() error {
+	var failed error
+	s.entries.Range(func(_, v any) bool {
+		e := v.(*entry)
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		err := os.Remove(filepath.Join(s.dir, ring.Hash(e.data.Key)+".json"))
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			failed = fmt.Errorf("clear %q: %w", e.data.Key, err)
+			return true
+		}
+		e.data = diskEntry{Key: e.data.Key}
+		e.err = nil
+		return true
+	})
+	return failed
 }
 
 // Close is called only after requests have stopped.
