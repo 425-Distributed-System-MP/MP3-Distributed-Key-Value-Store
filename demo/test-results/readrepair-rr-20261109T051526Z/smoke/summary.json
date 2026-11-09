@@ -1,0 +1,251 @@
+{
+  "settings": {
+    "address": "multiple coordinators",
+    "clients": 10,
+    "duration_ns": 10000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "rrbench",
+    "seed": 425,
+    "client_id": "merged",
+    "run_id": "readrepair-rr-20261109T051526Z-smoke",
+    "scheduled_start_utc": "2026-11-09T05:22:41Z",
+    "workload": "hotspot",
+    "hot_keys": 10,
+    "hot_probability": 0.99
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T05:22:41.000221104Z",
+  "finished_utc": "2026-11-09T05:22:51.01275607Z",
+  "elapsed_seconds": 10.012534966,
+  "successful_ops_per_second": 855.8272234851738,
+  "mean_latency_ms_all_attempts": 11.650912753646868,
+  "mean_latency_ms_successful": 11.650912753646868,
+  "statistics": {
+    "attempts": 8569,
+    "successful": 8569,
+    "get_attempts": 4283,
+    "put_attempts": 4286,
+    "hot_get_attempts": 4249,
+    "hot_put_attempts": 4234,
+    "cold_get_attempts": 34,
+    "cold_put_attempts": 52,
+    "total_latency_ns": 99836671386,
+    "successful_latency_ns": 99836671386,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm1/1",
+      "started_utc": "2026-11-09T05:22:41.000221104Z",
+      "finished_utc": "2026-11-09T05:22:51.002721043Z",
+      "elapsed_seconds": 10.002499939,
+      "complete": true,
+      "statistics": {
+        "attempts": 766,
+        "successful": 766,
+        "get_attempts": 383,
+        "put_attempts": 383,
+        "hot_get_attempts": 377,
+        "hot_put_attempts": 379,
+        "cold_get_attempts": 6,
+        "cold_put_attempts": 4,
+        "total_latency_ns": 9983773827,
+        "successful_latency_ns": 9983773827,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm2/1",
+      "started_utc": "2026-11-09T05:22:41.000249304Z",
+      "finished_utc": "2026-11-09T05:22:51.007057264Z",
+      "elapsed_seconds": 10.00680796,
+      "complete": true,
+      "statistics": {
+        "attempts": 899,
+        "successful": 899,
+        "get_attempts": 449,
+        "put_attempts": 450,
+        "hot_get_attempts": 448,
+        "hot_put_attempts": 445,
+        "cold_get_attempts": 1,
+        "cold_put_attempts": 5,
+        "total_latency_ns": 9986393754,
+        "successful_latency_ns": 9986393754,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm3/1",
+      "started_utc": "2026-11-09T05:22:41.000325184Z",
+      "finished_utc": "2026-11-09T05:22:51.002525249Z",
+      "elapsed_seconds": 10.002200065,
+      "complete": true,
+      "statistics": {
+        "attempts": 909,
+        "successful": 909,
+        "get_attempts": 454,
+        "put_attempts": 455,
+        "hot_get_attempts": 451,
+        "hot_put_attempts": 449,
+        "cold_get_attempts": 3,
+        "cold_put_attempts": 6,
+        "total_latency_ns": 9981233073,
+        "successful_latency_ns": 9981233073,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm4/1",
+      "started_utc": "2026-11-09T05:22:41.000356615Z",
+      "finished_utc": "2026-11-09T05:22:51.01275607Z",
+      "elapsed_seconds": 10.012399455,
+      "complete": true,
+      "statistics": {
+        "attempts": 930,
+        "successful": 930,
+        "get_attempts": 465,
+        "put_attempts": 465,
+        "hot_get_attempts": 458,
+        "hot_put_attempts": 454,
+        "cold_get_attempts": 7,
+        "cold_put_attempts": 11,
+        "total_latency_ns": 9990712984,
+        "successful_latency_ns": 9990712984,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm5/1",
+      "started_utc": "2026-11-09T05:22:41.000286112Z",
+      "finished_utc": "2026-11-09T05:22:51.005385466Z",
+      "elapsed_seconds": 10.005099354,
+      "complete": true,
+      "statistics": {
+        "attempts": 726,
+        "successful": 726,
+        "get_attempts": 363,
+        "put_attempts": 363,
+        "hot_get_attempts": 358,
+        "hot_put_attempts": 362,
+        "cold_get_attempts": 5,
+        "cold_put_attempts": 1,
+        "total_latency_ns": 9982773766,
+        "successful_latency_ns": 9982773766,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm6/1",
+      "started_utc": "2026-11-09T05:22:41.000231486Z",
+      "finished_utc": "2026-11-09T05:22:51.001894196Z",
+      "elapsed_seconds": 10.00166271,
+      "complete": true,
+      "statistics": {
+        "attempts": 927,
+        "successful": 927,
+        "get_attempts": 463,
+        "put_attempts": 464,
+        "hot_get_attempts": 460,
+        "hot_put_attempts": 459,
+        "cold_get_attempts": 3,
+        "cold_put_attempts": 5,
+        "total_latency_ns": 9978365942,
+        "successful_latency_ns": 9978365942,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm7/1",
+      "started_utc": "2026-11-09T05:22:41.000232056Z",
+      "finished_utc": "2026-11-09T05:22:51.010241633Z",
+      "elapsed_seconds": 10.010009577,
+      "complete": true,
+      "statistics": {
+        "attempts": 862,
+        "successful": 862,
+        "get_attempts": 431,
+        "put_attempts": 431,
+        "hot_get_attempts": 428,
+        "hot_put_attempts": 428,
+        "cold_get_attempts": 3,
+        "cold_put_attempts": 3,
+        "total_latency_ns": 9984854165,
+        "successful_latency_ns": 9984854165,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm8/1",
+      "started_utc": "2026-11-09T05:22:41.003919506Z",
+      "finished_utc": "2026-11-09T05:22:51.004776775Z",
+      "elapsed_seconds": 10.000857269,
+      "complete": true,
+      "statistics": {
+        "attempts": 910,
+        "successful": 910,
+        "get_attempts": 455,
+        "put_attempts": 455,
+        "hot_get_attempts": 452,
+        "hot_put_attempts": 451,
+        "cold_get_attempts": 3,
+        "cold_put_attempts": 4,
+        "total_latency_ns": 9980738225,
+        "successful_latency_ns": 9980738225,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm9/1",
+      "started_utc": "2026-11-09T05:22:41.000282024Z",
+      "finished_utc": "2026-11-09T05:22:51.008979308Z",
+      "elapsed_seconds": 10.008697284,
+      "complete": true,
+      "statistics": {
+        "attempts": 786,
+        "successful": 786,
+        "get_attempts": 393,
+        "put_attempts": 393,
+        "hot_get_attempts": 393,
+        "hot_put_attempts": 387,
+        "cold_put_attempts": 6,
+        "total_latency_ns": 9985635153,
+        "successful_latency_ns": 9985635153,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm10/1",
+      "started_utc": "2026-11-09T05:22:41.000336895Z",
+      "finished_utc": "2026-11-09T05:22:51.004102364Z",
+      "elapsed_seconds": 10.003765469,
+      "complete": true,
+      "statistics": {
+        "attempts": 854,
+        "successful": 854,
+        "get_attempts": 427,
+        "put_attempts": 427,
+        "hot_get_attempts": 424,
+        "hot_put_attempts": 420,
+        "cold_get_attempts": 3,
+        "cold_put_attempts": 7,
+        "total_latency_ns": 9982190497,
+        "successful_latency_ns": 9982190497,
+        "errors_by_status": {}
+      }
+    }
+  ],
+  "source_summaries": [
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm1/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm2/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm3/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm4/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm5/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm6/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm7/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm8/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm9/summary.json",
+    "demo/test-results/readrepair-rr-20261109T051526Z/smoke/vm10/summary.json"
+  ]
+}

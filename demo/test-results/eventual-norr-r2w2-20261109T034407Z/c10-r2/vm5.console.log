@@ -1,0 +1,3 @@
+READY: clients=1 coordinator=127.0.0.1:8080 duration=3m0s seed=426 start-at=2026-11-09T04:35:44Z
+Result: demo/test-results/eventual-norr-r2w2-20261109T034407Z/c10-r2/vm5/summary.json
+Successful throughput: 59.616 ops/s; mean latency (all attempts): 16.742 ms; failed: 0

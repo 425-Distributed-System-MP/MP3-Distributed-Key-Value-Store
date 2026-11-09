@@ -1,0 +1,252 @@
+{
+  "settings": {
+    "address": "multiple coordinators",
+    "clients": 10,
+    "duration_ns": 180000000000,
+    "rpc_timeout_ns": 10000000000,
+    "keys": 100000,
+    "value_bytes": 1024,
+    "prefix": "rrbench",
+    "seed": 426,
+    "client_id": "merged",
+    "run_id": "readrepair-norr-20261109T044210Z-r2",
+    "scheduled_start_utc": "2026-11-09T05:01:33Z",
+    "workload": "hotspot",
+    "hot_keys": 10,
+    "hot_probability": 0.99
+  },
+  "complete": true,
+  "started_utc": "2026-11-09T05:01:33.000224634Z",
+  "finished_utc": "2026-11-09T05:04:33.015338958Z",
+  "elapsed_seconds": 180.015114324,
+  "successful_ops_per_second": 628.997184070916,
+  "mean_latency_ms_all_attempts": 15.868033176173947,
+  "mean_latency_ms_successful": 15.868033176173947,
+  "statistics": {
+    "attempts": 113229,
+    "successful": 113229,
+    "get_attempts": 56615,
+    "put_attempts": 56614,
+    "hot_get_attempts": 56083,
+    "hot_put_attempts": 56037,
+    "cold_get_attempts": 532,
+    "cold_put_attempts": 577,
+    "total_latency_ns": 1796721528505,
+    "successful_latency_ns": 1796721528505,
+    "errors_by_status": {}
+  },
+  "clients": [
+    {
+      "id": "vm1/1",
+      "started_utc": "2026-11-09T05:01:33.000396066Z",
+      "finished_utc": "2026-11-09T05:04:33.008000001Z",
+      "elapsed_seconds": 180.007603935,
+      "complete": true,
+      "statistics": {
+        "attempts": 10247,
+        "successful": 10247,
+        "get_attempts": 5124,
+        "put_attempts": 5123,
+        "hot_get_attempts": 5074,
+        "hot_put_attempts": 5065,
+        "cold_get_attempts": 50,
+        "cold_put_attempts": 58,
+        "total_latency_ns": 179735519240,
+        "successful_latency_ns": 179735519240,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm2/1",
+      "started_utc": "2026-11-09T05:01:33.000761227Z",
+      "finished_utc": "2026-11-09T05:04:33.010739256Z",
+      "elapsed_seconds": 180.009978029,
+      "complete": true,
+      "statistics": {
+        "attempts": 18326,
+        "successful": 18326,
+        "get_attempts": 9163,
+        "put_attempts": 9163,
+        "hot_get_attempts": 9090,
+        "hot_put_attempts": 9060,
+        "cold_get_attempts": 73,
+        "cold_put_attempts": 103,
+        "total_latency_ns": 179546196162,
+        "successful_latency_ns": 179546196162,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm3/1",
+      "started_utc": "2026-11-09T05:01:33.000224634Z",
+      "finished_utc": "2026-11-09T05:04:33.005523078Z",
+      "elapsed_seconds": 180.005298444,
+      "complete": true,
+      "statistics": {
+        "attempts": 10934,
+        "successful": 10934,
+        "get_attempts": 5467,
+        "put_attempts": 5467,
+        "hot_get_attempts": 5428,
+        "hot_put_attempts": 5422,
+        "cold_get_attempts": 39,
+        "cold_put_attempts": 45,
+        "total_latency_ns": 179673828827,
+        "successful_latency_ns": 179673828827,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm4/1",
+      "started_utc": "2026-11-09T05:01:33.001965912Z",
+      "finished_utc": "2026-11-09T05:04:33.004801805Z",
+      "elapsed_seconds": 180.002835893,
+      "complete": true,
+      "statistics": {
+        "attempts": 10601,
+        "successful": 10601,
+        "get_attempts": 5300,
+        "put_attempts": 5301,
+        "hot_get_attempts": 5235,
+        "hot_put_attempts": 5251,
+        "cold_get_attempts": 65,
+        "cold_put_attempts": 50,
+        "total_latency_ns": 179600453258,
+        "successful_latency_ns": 179600453258,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm5/1",
+      "started_utc": "2026-11-09T05:01:33.000428598Z",
+      "finished_utc": "2026-11-09T05:04:33.006301698Z",
+      "elapsed_seconds": 180.0058731,
+      "complete": true,
+      "statistics": {
+        "attempts": 9562,
+        "successful": 9562,
+        "get_attempts": 4781,
+        "put_attempts": 4781,
+        "hot_get_attempts": 4733,
+        "hot_put_attempts": 4728,
+        "cold_get_attempts": 48,
+        "cold_put_attempts": 53,
+        "total_latency_ns": 179697327150,
+        "successful_latency_ns": 179697327150,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm6/1",
+      "started_utc": "2026-11-09T05:01:33.001462222Z",
+      "finished_utc": "2026-11-09T05:04:33.01521273Z",
+      "elapsed_seconds": 180.013750508,
+      "complete": true,
+      "statistics": {
+        "attempts": 10280,
+        "successful": 10280,
+        "get_attempts": 5140,
+        "put_attempts": 5140,
+        "hot_get_attempts": 5100,
+        "hot_put_attempts": 5086,
+        "cold_get_attempts": 40,
+        "cold_put_attempts": 54,
+        "total_latency_ns": 179676805765,
+        "successful_latency_ns": 179676805765,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm7/1",
+      "started_utc": "2026-11-09T05:01:33.00070469Z",
+      "finished_utc": "2026-11-09T05:04:33.002550386Z",
+      "elapsed_seconds": 180.001845696,
+      "complete": true,
+      "statistics": {
+        "attempts": 10571,
+        "successful": 10571,
+        "get_attempts": 5286,
+        "put_attempts": 5285,
+        "hot_get_attempts": 5227,
+        "hot_put_attempts": 5232,
+        "cold_get_attempts": 59,
+        "cold_put_attempts": 53,
+        "total_latency_ns": 179701607255,
+        "successful_latency_ns": 179701607255,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm8/1",
+      "started_utc": "2026-11-09T05:01:33.000299226Z",
+      "finished_utc": "2026-11-09T05:04:33.000582524Z",
+      "elapsed_seconds": 180.000283298,
+      "complete": true,
+      "statistics": {
+        "attempts": 10750,
+        "successful": 10750,
+        "get_attempts": 5375,
+        "put_attempts": 5375,
+        "hot_get_attempts": 5328,
+        "hot_put_attempts": 5326,
+        "cold_get_attempts": 47,
+        "cold_put_attempts": 49,
+        "total_latency_ns": 179679630819,
+        "successful_latency_ns": 179679630819,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm9/1",
+      "started_utc": "2026-11-09T05:01:33.000319748Z",
+      "finished_utc": "2026-11-09T05:04:33.015338958Z",
+      "elapsed_seconds": 180.01501921,
+      "complete": true,
+      "statistics": {
+        "attempts": 11026,
+        "successful": 11026,
+        "get_attempts": 5513,
+        "put_attempts": 5513,
+        "hot_get_attempts": 5459,
+        "hot_put_attempts": 5454,
+        "cold_get_attempts": 54,
+        "cold_put_attempts": 59,
+        "total_latency_ns": 179731718658,
+        "successful_latency_ns": 179731718658,
+        "errors_by_status": {}
+      }
+    },
+    {
+      "id": "vm10/1",
+      "started_utc": "2026-11-09T05:01:33.002843544Z",
+      "finished_utc": "2026-11-09T05:04:33.010216206Z",
+      "elapsed_seconds": 180.007372662,
+      "complete": true,
+      "statistics": {
+        "attempts": 10932,
+        "successful": 10932,
+        "get_attempts": 5466,
+        "put_attempts": 5466,
+        "hot_get_attempts": 5409,
+        "hot_put_attempts": 5413,
+        "cold_get_attempts": 57,
+        "cold_put_attempts": 53,
+        "total_latency_ns": 179678441371,
+        "successful_latency_ns": 179678441371,
+        "errors_by_status": {}
+      }
+    }
+  ],
+  "source_summaries": [
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm1/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm2/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm3/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm4/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm5/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm6/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm7/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm8/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm9/summary.json",
+    "demo/test-results/readrepair-norr-20261109T044210Z/r2/vm10/summary.json"
+  ]
+}
