@@ -6,6 +6,7 @@ BRANCH="${1:-main}"
 INTRODUCER_ID="${INTRODUCER_ID:-machine-1}"
 INTRODUCER_PORT="${INTRODUCER_PORT:-8080}"
 MACHINE_PORT="${MACHINE_PORT:-8080}"
+KV_TIMEOUT="${KV_TIMEOUT:-5s}"
 
 echo "Starting deploy..."
 
@@ -23,12 +24,12 @@ for i in $(seq 1 10); do
 
      if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && git fetch && git checkout $BRANCH && git pull"; then
         echo "-- $vm pull ok"
-        if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && go build -o mp3-node ./cmd/mp3"; then
+        if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && go build -o mp3-node ./cmd"; then
             echo "-- $vm build ok"
         else
             echo "-- $vm build FAILED (server will run on stale binary)"
         fi
-        if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && printf 'MACHINE_ID=machine-$i\nMACHINE_PORT=$MACHINE_PORT\nINTRODUCER_ID=$INTRODUCER_ID\nINTRODUCER_PORT=$INTRODUCER_PORT\nLOGS_FILE=logs/machine.$i.log\n' > .env"; then
+        if ssh -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && printf 'MACHINE_ID=machine-$i\nMACHINE_PORT=$MACHINE_PORT\nINTRODUCER_ID=$INTRODUCER_ID\nINTRODUCER_PORT=$INTRODUCER_PORT\nLOGS_FILE=logs/machine.$i.log\nKV_DATA_DIR=data/mp3/machine-$i\nKV_TIMEOUT=$KV_TIMEOUT\n' > .env"; then
             echo "-- $vm .env written"
         else
             echo "-- $vm .env FAILED"

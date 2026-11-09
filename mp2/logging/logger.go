@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"time"
 
 	"MP3-Distributed-Key-Value-Store/mp2/api/pb"
 	"MP3-Distributed-Key-Value-Store/mp2/internal/membership"
@@ -16,6 +17,7 @@ import (
 // traces, keeps writing to the terminal only, so a distributed grep doesnt
 // count its own trace lines.
 var out = log.New(os.Stderr, "", log.LstdFlags|log.Lmicroseconds)
+var keyOut = log.New(os.Stderr, "", 0)
 
 type LogOperation string
 
@@ -112,5 +114,12 @@ func Setup(path string) error {
 		return fmt.Errorf("failed to open log file %q: %w", path, err)
 	}
 	out.SetOutput(io.MultiWriter(os.Stderr, f))
+	keyOut.SetOutput(io.MultiWriter(os.Stderr, f))
 	return nil
+}
+
+// LogKeyOperation follows MP3's replica trace format and shares the file read
+// by MP1 grep. A separate logger avoids membership's timestamp/prefix format.
+func LogKeyOperation(event, operation, key string) {
+	keyOut.Printf("%s: %s%s %s", time.Now().Format("2006-01-02 15:04:05.000000"), event, operation, key)
 }

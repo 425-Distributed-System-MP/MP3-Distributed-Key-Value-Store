@@ -26,6 +26,10 @@ type Options struct {
 	// Register is called with the node's gRPC server before it starts
 	// serving, so other services share the membership port.
 	Register func(*grpc.Server)
+
+	// FixedPeers bootstraps MP3's immutable group via gossip. Recovery then
+	// works while the introducer is down, and failed members are retained.
+	FixedPeers []string
 }
 
 // Member is one entry of the group's membership list.
@@ -89,6 +93,11 @@ func Start(opts Options) (*Node, error) {
 	}
 	introducerAddr := net.JoinHostPort(introducer.Host, introducerPort)
 	membershipServer := server.NewMembershipServer(self.Host, uint32(selfPort), self.IsIntroducer(), introducerAddr)
+	if len(opts.FixedPeers) > 0 {
+		if err := membershipServer.BootstrapFixedGroup(opts.FixedPeers); err != nil {
+			return nil, fmt.Errorf("bootstrap fixed membership: %w", err)
+		}
+	}
 
 	lis, err := net.Listen("tcp", ":"+selfPortStr)
 	if err != nil {
@@ -111,9 +120,11 @@ func Start(opts Options) (*Node, error) {
 	// MP1's log query service, on its own fixed port.
 	go querier.RunServer()
 
-	if err := membershipServer.JoinGroup(); err != nil {
-		grpcServer.Stop()
-		return nil, fmt.Errorf("failed to join the group: %w", err)
+	if len(opts.FixedPeers) == 0 {
+		if err := membershipServer.JoinGroup(); err != nil {
+			grpcServer.Stop()
+			return nil, fmt.Errorf("failed to join the group: %w", err)
+		}
 	}
 
 	membershipServer.StartBackgroundLoops(context.Background())

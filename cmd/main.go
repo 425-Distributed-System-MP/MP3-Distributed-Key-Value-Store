@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 
+	mp3 "MP3-Distributed-Key-Value-Store/internal"
 	"MP3-Distributed-Key-Value-Store/mp2/logging"
 	"MP3-Distributed-Key-Value-Store/mp2/node"
 )
@@ -14,13 +15,13 @@ func main() {
 		opts.Port = os.Args[1]
 	}
 
-	n, err := node.Start(opts)
+	n, err := mp3.Start(opts)
 	if err != nil {
 		logging.Fatal("%v", err)
 	}
 
 	// The CLI ends on :q or end of input; the node keeps running until killed.
-	go node.RunCLI(n.Commands())
+	go mp3.RunCLI(n.Commands())
 
 	select {}
 }

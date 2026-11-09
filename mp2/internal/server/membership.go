@@ -20,6 +20,8 @@ type MembershipServer struct {
 	// introducerAddr is the host:port JoinGroup sends join requests to
 	introducerAddr string
 	members        map[membership.NodeKey]*pb.MemberEntry
+	// Fixed MP3 groups retain failed members; only explicit leave removes them.
+	fixedGroup bool
 
 	// startedAt is when this node's current run started (launch or last
 	// rejoin); suspect times are shown relative to it

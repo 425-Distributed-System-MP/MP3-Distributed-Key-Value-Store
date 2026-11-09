@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package mp3;
+
+option go_package = "MP3-Distributed-Key-Value-Store/api/pb";
+message Version {
+  uint64 counter = 1;
+  string writer = 2;
+}
+
+message Record {
+  bool found = 1;
+  bytes value = 2;
+  Version version = 3;
+}
+
+message QueryRequest {
+  string key = 1;
+  string ring_digest = 2;
+}
+
+message UpdateRequest {
+  string key = 1;
+  string ring_digest = 2;
+  Record record = 3;
+}
+
+message ReplicaReply {
+  string node_id = 1;
+  Record record = 2;
+}
+
+message OperationRequest {
+  string key = 1;
+  bytes value = 2;
+}
+
+message OperationReply {
+  Record record = 1;
+  string key_id = 2;
+  repeated string acknowledgers = 3;
+}
+
+service KV {
+  rpc Query(QueryRequest) returns (ReplicaReply);
+  rpc Update(UpdateRequest) returns (ReplicaReply);
+
+  // These methods coordinate full ABD operations on the receiving VM.
+  rpc Put(OperationRequest) returns (OperationReply);
+  rpc Get(OperationRequest) returns (OperationReply);
+
+  // Generates a random local input file and coordinates a put, for multiput.
+  rpc DemoPut(OperationRequest) returns (OperationReply);
+}
