@@ -3,6 +3,8 @@
 All commands run from `demo/scripts/` on a machine with ssh aliases `vm1`..`vm10`.
 Every parameter below is an env var; defaults are in each script's header.
 
+For a step-by-step Chinese command sheet matching the TA checks, see [TA demo commands](TA_COMMANDS.md).
+
 ## Before the slot (outside the room)
 
 1. Deploy, build and start all 10 nodes: `./deploy.sh <branch>` (kills old nodes, pulls, builds, writes `.env`, starts tmux session `mp3` on each VM).

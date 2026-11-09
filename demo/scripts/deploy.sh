@@ -2,7 +2,7 @@
 
 export REPO_DIR="${REPO_DIR:-MP3-Distributed-Key-Value-Store}"
 
-BRANCH="${1:-mathew/experiment}"
+BRANCH="${1:-main}"
 
 # Written into each VM's repo-root .env (MACHINE_ID and LOGS_FILE follow the VM number).
 INTRODUCER_ID="${INTRODUCER_ID:-machine-1}"
@@ -29,7 +29,8 @@ deploy_vm() {
     local vm="vm$i"
     echo "Deploying to $vm"
 
-    if ssh -n -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && git fetch && git checkout $BRANCH && git pull"; then
+    # Remove untracked results from this run before checkout/pull to avoid collisions.
+    if ssh -n -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && git fetch && git clean -fd -- demo/test-results/readrepair-rr-20261109T051526Z/ && git checkout $BRANCH && git pull"; then
         echo "-- $vm pull ok"
         if ssh -n -o StrictHostKeyChecking=accept-new "$vm" "cd $REPO_DIR && go build -o mp3-node ./cmd"; then
             echo "-- $vm build ok"
