@@ -1,0 +1,222 @@
+[
+  {
+    "vm_number": 1,
+    "vm": "machine-1",
+    "pid": "16165",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-1",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.1.log",
+      "KV_DATA_DIR": "data/mp3/machine-1",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 2,
+    "vm": "machine-2",
+    "pid": "11970",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-2",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.2.log",
+      "KV_DATA_DIR": "data/mp3/machine-2",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 3,
+    "vm": "machine-3",
+    "pid": "10830",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-3",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.3.log",
+      "KV_DATA_DIR": "data/mp3/machine-3",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 4,
+    "vm": "machine-4",
+    "pid": "10330",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-4",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.4.log",
+      "KV_DATA_DIR": "data/mp3/machine-4",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 5,
+    "vm": "machine-5",
+    "pid": "10115",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-5",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.5.log",
+      "KV_DATA_DIR": "data/mp3/machine-5",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 6,
+    "vm": "machine-6",
+    "pid": "10590",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-6",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.6.log",
+      "KV_DATA_DIR": "data/mp3/machine-6",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 7,
+    "vm": "machine-7",
+    "pid": "11296",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-7",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.7.log",
+      "KV_DATA_DIR": "data/mp3/machine-7",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 8,
+    "vm": "machine-8",
+    "pid": "10236",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-8",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.8.log",
+      "KV_DATA_DIR": "data/mp3/machine-8",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 9,
+    "vm": "machine-9",
+    "pid": "10892",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-9",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.9.log",
+      "KV_DATA_DIR": "data/mp3/machine-9",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  },
+  {
+    "vm_number": 10,
+    "vm": "machine-10",
+    "pid": "11143",
+    "tmux": 0,
+    "revision": "f12c81acfe1426552f66848b0ab7e3ade55ed1ba",
+    "active_workload": [],
+    "env": {
+      "MACHINE_ID": "machine-10",
+      "MACHINE_PORT": "8080",
+      "INTRODUCER_ID": "machine-1",
+      "INTRODUCER_PORT": "8080",
+      "LOGS_FILE": "logs/machine.10.log",
+      "KV_DATA_DIR": "data/mp3/machine-10",
+      "KV_TIMEOUT": "5s",
+      "REPLICATION_FACTOR": "5",
+      "READ_QUORUM": "3",
+      "WRITE_QUORUM": "3"
+    },
+    "mode": "default-strong",
+    "ntp": "yes"
+  }
+]

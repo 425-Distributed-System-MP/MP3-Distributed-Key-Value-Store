@@ -1,0 +1,82 @@
+[
+  {
+    "vm": 1,
+    "exit_code": 0,
+    "host": "fa26-cs425-7601.cs.illinois.edu",
+    "pid": "16165",
+    "tmux": 0,
+    "free": 21690052608
+  },
+  {
+    "vm": 2,
+    "exit_code": 0,
+    "host": "fa26-cs425-7602.cs.illinois.edu",
+    "pid": "11970",
+    "tmux": 0,
+    "free": 24278843392
+  },
+  {
+    "vm": 3,
+    "exit_code": 0,
+    "host": "fa26-cs425-7603.cs.illinois.edu",
+    "pid": "10830",
+    "tmux": 0,
+    "free": 27107508224
+  },
+  {
+    "vm": 4,
+    "exit_code": 0,
+    "host": "fa26-cs425-7604.cs.illinois.edu",
+    "pid": "10330",
+    "tmux": 0,
+    "free": 27114905600
+  },
+  {
+    "vm": 5,
+    "exit_code": 0,
+    "host": "fa26-cs425-7605.cs.illinois.edu",
+    "pid": "10115",
+    "tmux": 0,
+    "free": 27016724480
+  },
+  {
+    "vm": 6,
+    "exit_code": 0,
+    "host": "fa26-cs425-7606.cs.illinois.edu",
+    "pid": "10590",
+    "tmux": 0,
+    "free": 27164598272
+  },
+  {
+    "vm": 7,
+    "exit_code": 0,
+    "host": "fa26-cs425-7607.cs.illinois.edu",
+    "pid": "11296",
+    "tmux": 0,
+    "free": 27164606464
+  },
+  {
+    "vm": 8,
+    "exit_code": 0,
+    "host": "fa26-cs425-7608.cs.illinois.edu",
+    "pid": "10236",
+    "tmux": 0,
+    "free": 27140960256
+  },
+  {
+    "vm": 9,
+    "exit_code": 0,
+    "host": "fa26-cs425-7609.cs.illinois.edu",
+    "pid": "10892",
+    "tmux": 0,
+    "free": 27151654912
+  },
+  {
+    "vm": 10,
+    "exit_code": 0,
+    "host": "fa26-cs425-7610.cs.illinois.edu",
+    "pid": "11143",
+    "tmux": 0,
+    "free": 27159302144
+  }
+]
