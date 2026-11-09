@@ -3,6 +3,7 @@ package mp3
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"io"
 	"os"
@@ -107,7 +108,11 @@ func (r *Runtime) putCommand(args string, _ *bufio.Scanner) {
 }
 
 func printPut(key string, result replication.Result) {
-	fmt.Printf("put %s completed %s keyID=%s version=%s durable acknowledgers=%s\n", key, kv.OK, result.KeyID, result.Record.Version, strings.Join(result.Acknowledgers, ","))
+	fmt.Println(putLine(key, result))
+}
+
+func putLine(key string, result replication.Result) string {
+	return fmt.Sprintf("put %s completed %s keyID=%s version=%s durable acknowledgers=%s", key, kv.OK, result.KeyID, result.Record.Version, strings.Join(result.Acknowledgers, ","))
 }
 
 func (r *Runtime) getCommand(args string, _ *bufio.Scanner) {
@@ -232,8 +237,8 @@ func (r *Runtime) multiputCommand(args string, _ *bufio.Scanner) {
 				fmt.Printf("multiput VM=%s %s: %v\n", addr, outcome(err), err)
 				return
 			}
-			fmt.Printf("multiput VM=%s ", addr)
-			printPut(a[0], result)
+			// The value is random, so print its hash to compare with a fetched copy.
+			fmt.Printf("multiput VM=%s %s sha256=%x\n", addr, putLine(a[0], result), sha256.Sum256(result.Record.Value))
 		})
 	}
 	close(start)
